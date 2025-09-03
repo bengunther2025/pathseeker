@@ -1,0 +1,451 @@
+/*
+Theme Name: Pathseeker Child
+Description: Child theme for Pathseeker landing page
+Template: twentytwentyfour
+Version: 1.0.0
+Text Domain: pathseeker-child
+Author: Pathseeker
+*/
+
+/* Parent theme styles are enqueued in functions.php */
+
+/* Custom fonts */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+/* Color Variables */
+:root {
+    --pathseeker-primary-blue: #2663ae;
+    --pathseeker-light-blue: #90d2dc;
+    --pathseeker-medium-blue: #48a1d9;
+    --pathseeker-dark-blue: #0a305f;
+    --pathseeker-very-dark-blue: #051a34;
+    --pathseeker-gray-light: #f8f9fa;
+    --pathseeker-gray-medium: #666666;
+    --pathseeker-text-dark: #111111;
+    --pathseeker-text-secondary: #0a0909;
+}
+
+/* Base Typography */
+body {
+    font-family: 'DM Sans', sans-serif;
+    color: var(--pathseeker-text-dark);
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+.font-dm-sans {
+    font-family: 'DM Sans', sans-serif;
+}
+
+.font-barlow {
+    font-family: 'Barlow', sans-serif;
+}
+
+/* Remove default WordPress margins/paddings for landing page */
+.pathseeker-landing-page {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.pathseeker-landing-page .wp-site-blocks {
+    padding: 0 !important;
+}
+
+.pathseeker-landing-page .wp-block-group {
+    margin: 0 !important;
+}
+
+/* Hide default WordPress elements on landing page */
+.pathseeker-landing-page .wp-block-site-title,
+.pathseeker-landing-page .wp-block-navigation,
+.pathseeker-landing-page .site-header,
+.pathseeker-landing-page .site-footer {
+    display: none !important;
+}
+
+/* Landing Page Specific Styles */
+
+/* Hero Section */
+.pathseeker-hero {
+    position: relative;
+    min-height: 928px;
+    background: linear-gradient(135deg, var(--pathseeker-primary-blue), var(--pathseeker-medium-blue));
+    overflow: hidden;
+}
+
+.pathseeker-hero::before {
+    content: '';
+    position: absolute;
+    width: 800px;
+    height: 800px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    left: -152px;
+    top: 136px;
+    z-index: 1;
+}
+
+.pathseeker-hero::after {
+    content: '';
+    position: absolute;
+    width: 935px;
+    height: 935px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    right: -128px;
+    top: -175px;
+    z-index: 1;
+}
+
+.pathseeker-hero-content {
+    position: relative;
+    z-index: 10;
+    padding: 50px 100px;
+}
+
+.pathseeker-hero h1 {
+    color: white;
+    font-size: 24px;
+    font-weight: 500;
+    margin-bottom: 36px;
+    text-align: center;
+    font-variation-settings: 'opsz' 14;
+}
+
+.pathseeker-hero h2 {
+    color: white;
+    font-size: 64px;
+    font-weight: bold;
+    line-height: 1.2;
+    margin-bottom: 54px;
+    text-align: center;
+    letter-spacing: -1.28px;
+    max-width: 1080px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Statistics Section */
+.pathseeker-stats {
+    display: flex;
+    gap: 40px;
+    padding: 0 100px;
+    justify-content: center;
+    align-items: center;
+}
+
+.pathseeker-stat-card {
+    flex: 1;
+    min-height: 300px;
+    padding: 30px;
+    border-radius: 16px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    background: white;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.3s ease-in-out;
+}
+
+.pathseeker-stat-card:hover {
+    background: var(--pathseeker-primary-blue);
+    color: white;
+}
+
+.pathseeker-stat-card h3 {
+    font-size: 22px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--pathseeker-text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    font-variation-settings: 'opsz' 14;
+    margin-bottom: 20px;
+}
+
+.pathseeker-stat-card:hover h3 {
+    color: white;
+}
+
+.pathseeker-stat-number {
+    font-size: 76px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -3.04px;
+    color: var(--pathseeker-dark-blue);
+    font-family: 'DM Sans', sans-serif;
+    font-variation-settings: 'opsz' 14;
+    margin-bottom: 10px;
+}
+
+.pathseeker-stat-card:hover .pathseeker-stat-number {
+    color: white;
+}
+
+.pathseeker-stat-subtitle {
+    font-size: 16px;
+    font-weight: normal;
+    line-height: 1.2;
+    color: var(--pathseeker-text-secondary);
+    font-family: 'DM Sans', sans-serif;
+    font-variation-settings: 'opsz' 14;
+}
+
+.pathseeker-stat-card:hover .pathseeker-stat-subtitle {
+    color: white;
+}
+
+.pathseeker-stat-bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.pathseeker-stat-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 20px;
+}
+
+.pathseeker-stat-button {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--pathseeker-primary-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease-in-out;
+}
+
+.pathseeker-stat-card:hover .pathseeker-stat-button {
+    background: white;
+}
+
+.pathseeker-stat-button svg {
+    width: 24px;
+    height: 24px;
+    color: white;
+    transition: all 0.3s ease-in-out;
+}
+
+.pathseeker-stat-card:hover .pathseeker-stat-button svg {
+    color: var(--pathseeker-primary-blue);
+}
+
+/* Section Styling */
+.pathseeker-section {
+    padding: 120px 100px;
+}
+
+.pathseeker-section h2 {
+    font-size: 44px;
+    font-weight: bold;
+    line-height: 1.2;
+    color: var(--pathseeker-text-dark);
+    letter-spacing: -0.88px;
+    margin-bottom: 24px;
+    text-align: center;
+}
+
+.pathseeker-section p {
+    font-size: 20px;
+    line-height: 1.6;
+    color: var(--pathseeker-gray-medium);
+    text-align: center;
+    max-width: 880px;
+    margin: 0 auto 80px;
+}
+
+/* Buttons */
+.pathseeker-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 32px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.pathseeker-btn-primary {
+    background: var(--pathseeker-primary-blue);
+    color: white;
+}
+
+.pathseeker-btn-primary:hover {
+    background: #1e4f8c;
+    color: white;
+}
+
+.pathseeker-btn-outline {
+    background: transparent;
+    color: white;
+    border: 2px solid white;
+}
+
+.pathseeker-btn-outline:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+}
+
+/* Feature Icons */
+.pathseeker-features {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 48px;
+}
+
+.pathseeker-feature {
+    flex: 1;
+    text-align: center;
+}
+
+.pathseeker-feature-icon {
+    width: 80px;
+    height: 80px;
+    background: var(--pathseeker-light-blue);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+}
+
+.pathseeker-feature-icon svg {
+    width: 40px;
+    height: 40px;
+    color: var(--pathseeker-primary-blue);
+}
+
+.pathseeker-feature p {
+    font-size: 20px;
+    line-height: 1.6;
+    color: var(--pathseeker-text-dark);
+    text-align: center;
+    margin: 0;
+}
+
+/* Mobile Responsive */
+@media (max-width: 1024px) {
+    .pathseeker-hero-content {
+        padding: 50px;
+    }
+    
+    .pathseeker-hero h2 {
+        font-size: 48px;
+        letter-spacing: -0.96px;
+    }
+    
+    .pathseeker-stats {
+        padding: 0 50px;
+    }
+    
+    .pathseeker-section {
+        padding: 80px 50px;
+    }
+}
+
+@media (max-width: 768px) {
+    .pathseeker-hero-content {
+        padding: 30px 20px;
+    }
+    
+    .pathseeker-hero h1 {
+        font-size: 20px;
+        margin-bottom: 24px;
+    }
+    
+    .pathseeker-hero h2 {
+        font-size: 32px;
+        letter-spacing: -0.64px;
+        margin-bottom: 24px;
+    }
+    
+    .pathseeker-stats {
+        flex-direction: column;
+        gap: 16px;
+        padding: 0 20px;
+    }
+    
+    .pathseeker-stat-card {
+        min-height: 250px;
+        padding: 20px;
+    }
+    
+    .pathseeker-stat-number {
+        font-size: 48px;
+        letter-spacing: -1.92px;
+    }
+    
+    .pathseeker-stat-subtitle {
+        font-size: 12px;
+    }
+    
+    .pathseeker-stat-button {
+        width: 40px;
+        height: 40px;
+    }
+    
+    .pathseeker-stat-button svg {
+        width: 16px;
+        height: 16px;
+    }
+    
+    .pathseeker-section {
+        padding: 60px 20px;
+    }
+    
+    .pathseeker-section h2 {
+        font-size: 28px;
+        letter-spacing: -0.56px;
+    }
+    
+    .pathseeker-section p {
+        font-size: 16px;
+    }
+    
+    .pathseeker-features {
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .pathseeker-feature-icon {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 16px;
+    }
+    
+    .pathseeker-feature-icon svg {
+        width: 28px;
+        height: 28px;
+    }
+    
+    .pathseeker-feature p {
+        font-size: 16px;
+    }
+}
+
+/* WordPress specific overrides */
+.pathseeker-landing-page .wp-block-post-content {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.pathseeker-landing-page .entry-content {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+/* Hide default WordPress spacing */
+.pathseeker-landing-page .wp-block-group__inner-container {
+    padding: 0 !important;
+}

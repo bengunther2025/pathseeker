@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Fantasy Dashboard - Live Sleeper Data</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'pulse-slow': 'pulse 3s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <!-- Loading State -->
+    <div id="loadingState" class="flex items-center justify-center min-h-screen">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <div class="text-xl font-semibold text-gray-700">Loading Your League...</div>
+            <div class="text-sm text-gray-500 mt-2">Connecting to Sleeper API</div>
+            <div class="text-xs text-gray-400 mt-1">League ID: 1254921201826942976</div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden max-w-7xl mx-auto p-6">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 id="leagueName" class="text-4xl font-bold text-gray-800 mb-2">My Fantasy League</h1>
+            <p id="weekInfo" class="text-gray-600">Week 14 • 2024 NFL Season</p>
+            <div class="mt-4 inline-flex items-center space-x-4 text-sm text-gray-600">
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-green-400 rounded-full mr-2 animate-pulse"></div>
+                    <span>Live Sleeper Data</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-blue-400 rounded-full mr-2"></div>
+                    <span>Auto-Updates Every 2 Minutes</span>
+                </div>
+                <div id="teamCount" class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+                    Loading...
+                </div>
+            </div>
+        </div>
+
+        <!-- League Stats -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">League Information</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <div id="currentWeekDisplay" class="text-2xl font-bold text-blue-600">14</div>
+                    <div class="text-sm text-gray-600">Current Week</div>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4">
+                    <div id="totalTeams" class="text-2xl font-bold text-green-600">0</div>
+                    <div class="text-sm text-gray-600">Teams</div>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4">
+                    <div id="playoffStart" class="text-2xl font-bold text-purple-600">15</div>
+                    <div class="text-sm text-gray-600">Playoff Start</div>
+                </div>
+                <div class="bg-orange-50 rounded-lg p-4">
+                    <div id="activeMatchups" class="text-2xl font-bold text-orange-600">0</div>
+                    <div class="text-sm text-gray-600">Active Matchups</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- My Team Section -->
+        <div id="myTeamSection" class="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg shadow-lg p-6 mb-8 hidden">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">🏆 My Team This Week</h3>
+            <div id="myTeamContent" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                <!-- My team players will be populated here -->
+            </div>
+            <div class="mt-4 bg-white rounded-lg p-4">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <div class="text-sm font-medium text-gray-600">My Projected Points</div>
+                        <div id="myProjectedPoints" class="text-2xl font-bold text-green-600">0.0</div>
+                    </div>
+                    <div>
+                        <div class="text-sm font-medium text-gray-600">Current Score</div>
+                        <div id="myCurrentScore" class="text-2xl font-bold text-blue-600">0.0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- All Matchups -->
+        <div class="mb-6">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">All League Matchups</h3>
+        </div>
+        <div id="matchupsContainer" class="space-y-6">
+            <!-- All matchups will be populated here -->
+        </div>
+
+        <!-- API Status -->
+        <div class="mt-8 bg-green-50 border border-green-200 rounded-lg p-4">
+            <h4 class="font-semibold text-green-800 mb-2">✅ Your Sleeper League Connected</h4>
+            <div class="text-green-700 text-sm space-y-2">
+                <p>• <strong>Real-time data</strong> from your Sleeper league</p>
+                <p>• <strong>Auto-updates</strong> current NFL week</p>
+                <p>• <strong>Live scoring</strong> during games</p>
+                <p>• <strong>Player updates</strong> and injury reports</p>
+            </div>
+            <div id="apiStatus" class="mt-3 text-xs text-green-600">
+                Initializing...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // YOUR LEAGUE ID - HARDCODED FOR INSTANT LOADING
+        const MY_LEAGUE_ID = '1254921201826942976';
+        let currentWeek = 14;
+        let playersData = {};
+        let rostersData = [];
+        let usersData = [];
+        let updateInterval;
+
+        const SLEEPER_BASE_URL = 'https://api.sleeper.app/v1';
+
+        // Position colors
+        const positionColors = {
+            'QB': 'from-blue-600 to-blue-700',
+            'RB': 'from-red-600 to-red-700', 
+            'WR': 'from-green-600 to-green-700',
+            'TE': 'from-purple-600 to-purple-700',
+            'K': 'from-indigo-600 to-indigo-700',
+            'DEF': 'from-blue-800 to-blue-900'
+        };
+
+        // API Functions
+        async function getCurrentNFLWeek() {
+            try {
+                const response = await fetch(`${SLEEPER_BASE_URL}/state/nfl`);
+                const nflState = await response.json();
+                return nflState.week;
+            } catch (error) {
+                console.error('Error fetching current week:', error);
+                return 14;
+            }
+        }
+
+        async function fetchLeagueData() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}`);
+            if (!response.ok) throw new Error('League not found');
+            return await response.json();
+        }
+
+        async function fetchMatchups(week) {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/matchups/${week}`);
+            if (!response.ok) throw new Error('Matchups not found');
+            return await response.json();
+        }
+
+        async function fetchAllPlayers() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/players/nfl`);
+            if (!response.ok) throw new Error('Players data not available');
+            return await response.json();
+        }
+
+        async function fetchRosters() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/rosters`);
+            if (!response.ok) throw new Error('Rosters not found');
+            return await response.json();
+        }
+
+        async function fetchUsers() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/users`);
+            if (!response.ok) throw new Error('Users not found');
+            return await response.json();
+        }
+
+        // Create player card
+        function createPlayerCard(playerId, isMyTeam = false) {
+            const player = playersData[playerId];
+            
+            if (!player) {
+                return `
+                    <div class="bg-gray-100 rounded-lg p-4 border-2 border-dashed border-gray-300">
+                        <div class="text-gray-500 text-sm">Loading...</div>
+                        <div class="text-xs text-gray-400">ID: ${playerId}</div>
+                    </div>
+                `;
+            }
+
+            const position = player.position || 'FLEX';
+            const team = player.team || 'FA';
+            const fullName = `${player.first_name || ''} ${player.last_name || ''}`.trim() || 'Unknown Player';
+            const colorClass = positionColors[position] || 'from-gray-600 to-gray-700';
+            const borderClass = isMyTeam ? 'border-2 border-green-400' : 'border border-gray-200';
+            
+            return `
+                <div class="bg-white rounded-lg shadow-lg ${borderClass} overflow-hidden ${isMyTeam ? 'ring-2 ring-green-200' : ''}">
+                    <div class="bg-gradient-to-r ${colorClass} text-white p-4">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-medium opacity-90">${position}</div>
+                                <div class="text-lg font-bold">${fullName}</div>
+                                <div class="text-sm opacity-90">${team}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs opacity-90">Status</div>
+                                <div class="text-sm font-bold ${player.injury_status ? 'text-red-200' : 'text-green-200'}">
+                                    ${player.injury_status || 'Healthy'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3">
+                        <div class="bg-gray-50 rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-2">
+                                <div class="font-semibold text-lg">${player.opponent || 'BYE'}</div>
+                                <div class="text-xs text-gray-600">Week ${currentWeek}</div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="bg-blue-50 p-2 rounded text-center">
+                                <div class="font-semibold text-blue-700">${player.fantasy_points_ppr || '0'}</div>
+                                <div class="text-gray-600">Season PPR</div>
+                            </div>
+                            <div class="bg-blue-50 p-2 rounded text-center">
+                                <div class="font-semibold text-blue-700">${player.years_exp || '0'}</div>
+                                <div class="text-gray-600">Experience</div>
+                            </div>
+                        </div>
+                        ${isMyTeam ? '<div class="text-xs text-green-600 font-medium text-center mt-2">⭐ MY PLAYER</div>' : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Find my roster (this is a simplified approach - you might want to identify your specific roster)
+        function findMyRoster(rosters, users) {
+            // For now, we'll just use the first roster as "yours"
+            // In a real app, you'd identify your roster by user_id or another method
+            return rosters[0];
+        }
+
+        // Update dashboard
+        async function updateDashboard() {
+            try {
+                const week = await getCurrentNFLWeek();
+                if (week !== currentWeek) {
+                    currentWeek = week;
+                    document.getElementById('currentWeekDisplay').textContent = week;
+                    document.getElementById('weekInfo').textContent = `Week ${week} • 2024 NFL Season`;
+                }
+
+                const [leagueData, matchups] = await Promise.all([
+                    fetchLeagueData(),
+                    fetchMatchups(week)
+                ]);
+
+                // Update league info
+                document.getElementById('leagueName').textContent = leagueData.name;
+                document.getElementById('totalTeams').textContent = leagueData.total_rosters;
+                document.getElementById('playoffStart').textContent = leagueData.settings?.playoff_week_start || 15;
+                document.getElementById('activeMatchups').textContent = matchups.length;
+                document.getElementById('teamCount').textContent = `${leagueData.total_rosters} Teams`;
+
+                // Find and display my team
+                const myRoster = findMyRoster(rostersData, usersData);
+                if (myRoster && myRoster.starters) {
+                    const myTeamHTML = myRoster.starters.map(playerId => createPlayerCard(playerId, true)).join('');
+                    document.getElementById('myTeamContent').innerHTML = myTeamHTML;
+                    document.getElementById('myTeamSection').classList.remove('hidden');
+                    
+                    // Find my matchup for scoring
+                    const myMatchup = matchups.find(m => m.roster_id === myRoster.roster_id);
+                    if (myMatchup) {
+                        document.getElementById('myCurrentScore').textContent = (myMatchup.points || 0).toFixed(1);
+                        document.getElementById('myProjectedPoints').textContent = (myMatchup.points_bonus || 0).toFixed(1);
+                    }
+                }
+
+                // Create all matchups
+                const matchupsHTML = matchups.map((matchup, index) => {
+                    const startersHTML = matchup.starters?.map(playerId => createPlayerCard(playerId, false)).join('') || '';
+                    const isMyMatchup = myRoster && matchup.roster_id === myRoster.roster_id;
+                    
+                    return `
+                        <div class="bg-white rounded-lg shadow-lg p-6 ${isMyMatchup ? 'ring-2 ring-green-400 bg-green-50' : ''}">
+                            <div class="mb-4">
+                                <div class="flex justify-between items-center">
+                                    <h3 class="text-lg font-bold text-gray-800">
+                                        Matchup ${matchup.matchup_id} ${isMyMatchup ? '🏆 (MY TEAM)' : ''}
+                                    </h3>
+                                    <div class="text-sm text-gray-600">
+                                        Points: ${(matchup.points || 0).toFixed(1)} | Projected: ${(matchup.points_bonus || 0).toFixed(1)}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            ${matchup.starters ? `
+                                <div>
+                                    <h4 class="font-semibold text-gray-700 mb-4">Starting Lineup</h4>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                        ${startersHTML}
+                                    </div>
+                                </div>
+                            ` : '<div class="text-gray-500">No lineup data available</div>'}
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('matchupsContainer').innerHTML = matchupsHTML;
+                
+                const now = new Date();
+                document.getElementById('apiStatus').textContent = 
+                    `Live data loaded • Last updated: ${now.toLocaleTimeString()} • Next update in 2 minutes`;
+
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+                document.getElementById('apiStatus').textContent = `Error: ${error.message}`;
+            }
+        }
+
+        // Initialize on page load
+        async function initialize() {
+            try {
+                console.log('Loading your Sleeper league...');
+                
+                // Load all initial data
+                const [week, players, rosters, users] = await Promise.all([
+                    getCurrentNFLWeek(),
+                    fetchAllPlayers(),
+                    fetchRosters(),
+                    fetchUsers()
+                ]);
+
+                currentWeek = week;
+                playersData = players;
+                rostersData = rosters;
+                usersData = users;
+
+                console.log('Data loaded successfully');
+                
+                // Hide loading, show dashboard
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+
+                // Initial dashboard load
+                await updateDashboard();
+
+                // Auto-refresh every 2 minutes
+                updateInterval = setInterval(updateDashboard, 120000);
+                
+                console.log('Dashboard initialized with auto-refresh');
+
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                document.getElementById('loadingState').innerHTML = `
+                    <div class="text-center">
+                        <div class="text-red-600 text-xl font-semibold mb-2">Error Loading League</div>
+                        <div class="text-gray-600 mb-4">${error.message}</div>
+                        <div class="text-sm text-gray-500">League ID: ${MY_LEAGUE_ID}</div>
+                        <button onclick="location.reload()" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-start when page loads
+        document.addEventListener('DOMContentLoaded', initialize);
+
+        // Cleanup
+        window.addEventListener('beforeunload', () => {
+            if (updateInterval) clearInterval(updateInterval);
+        });
+    </script>
+</body>
+</html>

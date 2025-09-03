@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fantasy Dashboard - Live Data + Weather Impact</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: {
+                        'pulse-slow': 'pulse 3s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <!-- Loading State -->
+    <div id="loadingState" class="flex items-center justify-center min-h-screen">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <div class="text-xl font-semibold text-gray-700">Loading Your League + Weather Data...</div>
+            <div class="text-sm text-gray-500 mt-2">Connecting to Sleeper API & National Weather Service</div>
+            <div class="text-xs text-gray-400 mt-1">League ID: 1254921201826942976</div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden max-w-7xl mx-auto p-6">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 id="leagueName" class="text-4xl font-bold text-gray-800 mb-2">My Fantasy League</h1>
+            <p id="weekInfo" class="text-gray-600">Week 14 • 2024 NFL Season</p>
+            <div class="mt-4 inline-flex items-center space-x-4 text-sm text-gray-600">
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-green-400 rounded-full mr-2 animate-pulse"></div>
+                    <span>Live Sleeper Data</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-blue-400 rounded-full mr-2"></div>
+                    <span>Weather Impact Scores</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-orange-400 rounded-full mr-2"></div>
+                    <span>Stadium Conditions</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weather Impact Legend -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-8">
+            <h3 class="text-lg font-bold text-gray-800 mb-3">🌤️ Weather Impact Scoring</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-green-500 rounded-full mr-2"></div>
+                    <span><strong>90-100:</strong> Perfect conditions</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-blue-500 rounded-full mr-2"></div>
+                    <span><strong>70-89:</strong> Good weather</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-yellow-500 rounded-full mr-2"></div>
+                    <span><strong>50-69:</strong> Moderate impact</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-4 h-4 bg-red-500 rounded-full mr-2"></div>
+                    <span><strong>1-49:</strong> Challenging conditions</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- League Stats -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">League Information</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <div id="currentWeekDisplay" class="text-2xl font-bold text-blue-600">14</div>
+                    <div class="text-sm text-gray-600">Current Week</div>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4">
+                    <div id="totalTeams" class="text-2xl font-bold text-green-600">0</div>
+                    <div class="text-sm text-gray-600">Teams</div>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4">
+                    <div id="avgWeatherScore" class="text-2xl font-bold text-purple-600">--</div>
+                    <div class="text-sm text-gray-600">Avg Weather Score</div>
+                </div>
+                <div class="bg-orange-50 rounded-lg p-4">
+                    <div id="domeGames" class="text-2xl font-bold text-orange-600">0</div>
+                    <div class="text-sm text-gray-600">Dome Games</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- My Team Section -->
+        <div id="myTeamSection" class="bg-gradient-to-r from-green-50 to-blue-50 rounded-lg shadow-lg p-6 mb-8 hidden">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">🏆 My Team Weather Report</h3>
+            <div id="myWeatherSummary" class="bg-white rounded-lg p-4 mb-4">
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <div class="text-sm text-gray-600">My Weather Score</div>
+                        <div id="myWeatherScore" class="text-2xl font-bold text-blue-600">--</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-600">Outdoor Players</div>
+                        <div id="myOutdoorPlayers" class="text-2xl font-bold text-orange-600">0</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-600">Weather Advantage</div>
+                        <div id="myWeatherAdvantage" class="text-2xl font-bold text-green-600">+0</div>
+                    </div>
+                </div>
+            </div>
+            <div id="myTeamContent" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                <!-- My team players will be populated here -->
+            </div>
+        </div>
+
+        <!-- All Matchups -->
+        <div class="mb-6">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4">All League Matchups</h3>
+        </div>
+        <div id="matchupsContainer" class="space-y-6">
+            <!-- All matchups will be populated here -->
+        </div>
+
+        <!-- API Status -->
+        <div class="mt-8 bg-green-50 border border-green-200 rounded-lg p-4">
+            <h4 class="font-semibold text-green-800 mb-2">✅ Data Sources Connected</h4>
+            <div class="text-green-700 text-sm space-y-2">
+                <p>• <strong>Sleeper API:</strong> Live fantasy data</p>
+                <p>• <strong>National Weather Service:</strong> Real-time weather conditions</p>
+                <p>• <strong>Stadium Database:</strong> Dome vs outdoor venues</p>
+                <p>• <strong>Auto-refresh:</strong> Every 2 minutes during games</p>
+            </div>
+            <div id="apiStatus" class="mt-3 text-xs text-green-600">
+                Initializing...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MY_LEAGUE_ID = '1254921201826942976';
+        let currentWeek = 14;
+        let playersData = {};
+        let rostersData = [];
+        let usersData = [];
+        let weatherData = {};
+        let updateInterval;
+
+        const SLEEPER_BASE_URL = 'https://api.sleeper.app/v1';
+        const WEATHER_API_URL = 'https://api.weather.gov';
+
+        // NFL Stadium locations and info
+        const NFL_STADIUMS = {
+            'ARI': { name: 'State Farm Stadium', lat: 33.5276, lon: -112.2626, dome: true },
+            'ATL': { name: 'Mercedes-Benz Stadium', lat: 33.7554, lon: -84.4008, dome: true },
+            'BAL': { name: 'M&T Bank Stadium', lat: 39.2780, lon: -76.6227, dome: false },
+            'BUF': { name: 'Highmark Stadium', lat: 42.7738, lon: -78.7870, dome: false },
+            'CAR': { name: 'Bank of America Stadium', lat: 35.2258, lon: -80.8536, dome: false },
+            'CHI': { name: 'Soldier Field', lat: 41.8623, lon: -87.6167, dome: false },
+            'CIN': { name: 'Paycor Stadium', lat: 39.0955, lon: -84.5160, dome: false },
+            'CLE': { name: 'FirstEnergy Stadium', lat: 41.5061, lon: -81.6995, dome: false },
+            'DAL': { name: 'AT&T Stadium', lat: 32.7473, lon: -97.0945, dome: true },
+            'DEN': { name: 'Empower Field at Mile High', lat: 39.7439, lon: -105.0201, dome: false },
+            'DET': { name: 'Ford Field', lat: 42.3400, lon: -83.0456, dome: true },
+            'GB': { name: 'Lambeau Field', lat: 44.5013, lon: -88.0622, dome: false },
+            'HOU': { name: 'NRG Stadium', lat: 29.6847, lon: -95.4107, dome: true },
+            'IND': { name: 'Lucas Oil Stadium', lat: 39.7601, lon: -86.1639, dome: true },
+            'JAX': { name: 'TIAA Bank Field', lat: 30.3240, lon: -81.6374, dome: false },
+            'KC': { name: 'Arrowhead Stadium', lat: 39.0489, lon: -94.4839, dome: false },
+            'LV': { name: 'Allegiant Stadium', lat: 36.0909, lon: -115.1833, dome: true },
+            'LAC': { name: 'SoFi Stadium', lat: 33.9535, lon: -118.3392, dome: false },
+            'LAR': { name: 'SoFi Stadium', lat: 33.9535, lon: -118.3392, dome: false },
+            'MIA': { name: 'Hard Rock Stadium', lat: 25.9580, lon: -80.2389, dome: false },
+            'MIN': { name: 'U.S. Bank Stadium', lat: 44.9739, lon: -93.2577, dome: true },
+            'NE': { name: 'Gillette Stadium', lat: 42.0909, lon: -71.2643, dome: false },
+            'NO': { name: 'Caesars Superdome', lat: 29.9511, lon: -90.0812, dome: true },
+            'NYG': { name: 'MetLife Stadium', lat: 40.8135, lon: -74.0745, dome: false },
+            'NYJ': { name: 'MetLife Stadium', lat: 40.8135, lon: -74.0745, dome: false },
+            'PHI': { name: 'Lincoln Financial Field', lat: 39.9008, lon: -75.1675, dome: false },
+            'PIT': { name: 'Heinz Field', lat: 40.4468, lon: -80.0158, dome: false },
+            'SF': { name: "Levi's Stadium", lat: 37.4030, lon: -121.9698, dome: false },
+            'SEA': { name: 'Lumen Field', lat: 47.5952, lon: -122.3316, dome: false },
+            'TB': { name: 'Raymond James Stadium', lat: 27.9759, lon: -82.5033, dome: false },
+            'TEN': { name: 'Nissan Stadium', lat: 36.1665, lon: -86.7713, dome: false },
+            'WAS': { name: 'FedExField', lat: 38.9076, lon: -76.8645, dome: false }
+        };
+
+        const positionColors = {
+            'QB': 'from-blue-600 to-blue-700',
+            'RB': 'from-red-600 to-red-700', 
+            'WR': 'from-green-600 to-green-700',
+            'TE': 'from-purple-600 to-purple-700',
+            'K': 'from-indigo-600 to-indigo-700',
+            'DEF': 'from-blue-800 to-blue-900'
+        };
+
+        // Weather scoring system (1-100)
+        function calculateWeatherScore(temp, windSpeed, precipitation, conditions) {
+            if (!temp && !windSpeed && !precipitation) return 100; // Dome game
+            
+            let score = 100;
+            
+            // Temperature impact
+            const tempF = temp || 70; // Default if no data
+            if (tempF < 20) score -= 30;      // Extremely cold
+            else if (tempF < 32) score -= 20; // Freezing
+            else if (tempF < 45) score -= 10; // Cold
+            else if (tempF > 90) score -= 15; // Very hot
+            else if (tempF > 85) score -= 8;  // Hot
+            
+            // Wind impact
+            const wind = windSpeed || 0;
+            if (wind > 25) score -= 25;       // Very windy
+            else if (wind > 20) score -= 15; // Windy
+            else if (wind > 15) score -= 10; // Moderate wind
+            else if (wind > 10) score -= 5;  // Light wind
+            
+            // Precipitation impact
+            if (precipitation) {
+                if (precipitation > 0.5) score -= 30; // Heavy rain/snow
+                else if (precipitation > 0.25) score -= 20; // Moderate rain/snow
+                else if (precipitation > 0.1) score -= 10; // Light rain/snow
+            }
+            
+            // Additional conditions
+            if (conditions && conditions.toLowerCase().includes('snow')) score -= 15;
+            if (conditions && conditions.toLowerCase().includes('fog')) score -= 10;
+            
+            return Math.max(1, Math.min(100, Math.round(score)));
+        }
+
+        // Get weather score color class
+        function getWeatherScoreColor(score) {
+            if (score >= 90) return 'text-green-600 bg-green-50';
+            if (score >= 70) return 'text-blue-600 bg-blue-50';
+            if (score >= 50) return 'text-yellow-600 bg-yellow-50';
+            return 'text-red-600 bg-red-50';
+        }
+
+        // Fetch weather data for a stadium
+        async function fetchWeatherData(team) {
+            const stadium = NFL_STADIUMS[team];
+            if (!stadium) return null;
+            
+            if (stadium.dome) {
+                return { 
+                    isDome: true, 
+                    score: 100, 
+                    description: 'Dome - Perfect conditions' 
+                };
+            }
+
+            try {
+                // Get weather forecast for stadium location
+                const pointsResponse = await fetch(`${WEATHER_API_URL}/points/${stadium.lat},${stadium.lon}`);
+                if (!pointsResponse.ok) throw new Error('Weather service unavailable');
+                
+                const pointsData = await pointsResponse.json();
+                const forecastUrl = pointsData.properties.forecast;
+                
+                const forecastResponse = await fetch(forecastUrl);
+                if (!forecastResponse.ok) throw new Error('Forecast unavailable');
+                
+                const forecastData = await forecastResponse.json();
+                const currentPeriod = forecastData.properties.periods[0];
+                
+                // Parse weather data
+                const temp = currentPeriod.temperature;
+                const windSpeed = parseInt(currentPeriod.windSpeed) || 0;
+                const shortForecast = currentPeriod.shortForecast || '';
+                
+                // Estimate precipitation (this is simplified - real implementation would need more detailed data)
+                let precipitation = 0;
+                if (shortForecast.toLowerCase().includes('rain')) precipitation = 0.2;
+                if (shortForecast.toLowerCase().includes('snow')) precipitation = 0.3;
+                if (shortForecast.toLowerCase().includes('storm')) precipitation = 0.5;
+                
+                const score = calculateWeatherScore(temp, windSpeed, precipitation, shortForecast);
+                
+                return {
+                    isDome: false,
+                    score: score,
+                    temperature: temp,
+                    windSpeed: windSpeed,
+                    conditions: shortForecast,
+                    description: `${temp}°F, ${shortForecast}, ${windSpeed}mph winds`
+                };
+                
+            } catch (error) {
+                console.error(`Weather fetch failed for ${team}:`, error);
+                return {
+                    isDome: false,
+                    score: 75, // Default decent weather score
+                    description: 'Weather data unavailable'
+                };
+            }
+        }
+
+        // API Functions
+        async function getCurrentNFLWeek() {
+            try {
+                const response = await fetch(`${SLEEPER_BASE_URL}/state/nfl`);
+                const nflState = await response.json();
+                return nflState.week;
+            } catch (error) {
+                console.error('Error fetching current week:', error);
+                return 14;
+            }
+        }
+
+        async function fetchLeagueData() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}`);
+            if (!response.ok) throw new Error('League not found');
+            return await response.json();
+        }
+
+        async function fetchMatchups(week) {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/matchups/${week}`);
+            if (!response.ok) throw new Error('Matchups not found');
+            return await response.json();
+        }
+
+        async function fetchAllPlayers() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/players/nfl`);
+            if (!response.ok) throw new Error('Players data not available');
+            return await response.json();
+        }
+
+        async function fetchRosters() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/rosters`);
+            if (!response.ok) throw new Error('Rosters not found');
+            return await response.json();
+        }
+
+        async function fetchUsers() {
+            const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/users`);
+            if (!response.ok) throw new Error('Users not found');
+            return await response.json();
+        }
+
+        // Create player card with weather info
+        function createPlayerCard(playerId, isMyTeam = false) {
+            const player = playersData[playerId];
+            
+            if (!player) {
+                return `
+                    <div class="bg-gray-100 rounded-lg p-4 border-2 border-dashed border-gray-300">
+                        <div class="text-gray-500 text-sm">Loading...</div>
+                    </div>
+                `;
+            }
+
+            const position = player.position || 'FLEX';
+            const team = player.team || 'FA';
+            const fullName = `${player.first_name || ''} ${player.last_name || ''}`.trim() || 'Unknown Player';
+            const colorClass = positionColors[position] || 'from-gray-600 to-gray-700';
+            const borderClass = isMyTeam ? 'border-2 border-green-400' : 'border border-gray-200';
+            
+            // Get weather info for player's team
+            const weather = weatherData[team] || { score: 75, description: 'Loading weather...' };
+            const weatherColorClass = getWeatherScoreColor(weather.score);
+            
+            return `
+                <div class="bg-white rounded-lg shadow-lg ${borderClass} overflow-hidden ${isMyTeam ? 'ring-2 ring-green-200' : ''}">
+                    <div class="bg-gradient-to-r ${colorClass} text-white p-4">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="text-xs font-medium opacity-90">${position}</div>
+                                <div class="text-lg font-bold">${fullName}</div>
+                                <div class="text-sm opacity-90">${team}</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-xs opacity-90">Weather</div>
+                                <div class="text-xl font-bold">${weather.score}</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 space-y-3">
+                        <!-- Weather Impact -->
+                        <div class="${weatherColorClass} rounded-lg p-3">
+                            <div class="flex justify-between items-center mb-1">
+                                <div class="font-semibold text-sm">Weather Impact</div>
+                                <div class="text-xs">${weather.isDome ? '🏟️ Dome' : '🌤️ Outdoor'}</div>
+                            </div>
+                            <div class="text-xs">${weather.description}</div>
+                        </div>
+                        
+                        <!-- Player Stats -->
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <div class="bg-blue-50 p-2 rounded text-center">
+                                <div class="font-semibold text-blue-700">${player.fantasy_points_ppr || '0'}</div>
+                                <div class="text-gray-600">Season PPR</div>
+                            </div>
+                            <div class="bg-blue-50 p-2 rounded text-center">
+                                <div class="font-semibold text-blue-700">${player.injury_status || 'Healthy'}</div>
+                                <div class="text-gray-600">Status</div>
+                            </div>
+                        </div>
+                        ${isMyTeam ? '<div class="text-xs text-green-600 font-medium text-center mt-2">⭐ MY PLAYER</div>' : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function findMyRoster(rosters, users) {
+            return rosters[0]; // Simplified - use first roster as "mine"
+        }
+
+        // Load weather data for all teams
+        async function loadWeatherData() {
+            console.log('Loading weather data...');
+            const teams = Object.keys(NFL_STADIUMS);
+            const weatherPromises = teams.map(async (team) => {
+                const weather = await fetchWeatherData(team);
+                weatherData[team] = weather;
+                return { team, weather };
+            });
+            
+            await Promise.all(weatherPromises);
+            console.log('Weather data loaded:', weatherData);
+        }
+
+        // Update dashboard
+        async function updateDashboard() {
+            try {
+                const week = await getCurrentNFLWeek();
+                if (week !== currentWeek) {
+                    currentWeek = week;
+                    document.getElementById('currentWeekDisplay').textContent = week;
+                    document.getElementById('weekInfo').textContent = `Week ${week} • 2024 NFL Season`;
+                }
+
+                const [leagueData, matchups] = await Promise.all([
+                    fetchLeagueData(),
+                    fetchMatchups(week)
+                ]);
+
+                // Calculate weather stats
+                const weatherScores = Object.values(weatherData).map(w => w.score).filter(s => s);
+                const avgWeatherScore = weatherScores.length > 0 
+                    ? Math.round(weatherScores.reduce((a, b) => a + b, 0) / weatherScores.length)
+                    : 0;
+                const domeGames = Object.values(weatherData).filter(w => w.isDome).length;
+
+                // Update league info
+                document.getElementById('leagueName').textContent = leagueData.name;
+                document.getElementById('totalTeams').textContent = leagueData.total_rosters;
+                document.getElementById('avgWeatherScore').textContent = avgWeatherScore;
+                document.getElementById('domeGames').textContent = domeGames;
+
+                // Find and display my team with weather analysis
+                const myRoster = findMyRoster(rostersData, usersData);
+                if (myRoster && myRoster.starters) {
+                    const myTeamHTML = myRoster.starters.map(playerId => createPlayerCard(playerId, true)).join('');
+                    document.getElementById('myTeamContent').innerHTML = myTeamHTML;
+                    
+                    // Calculate my team weather stats
+                    let myWeatherScores = [];
+                    let myOutdoorCount = 0;
+                    
+                    myRoster.starters.forEach(playerId => {
+                        const player = playersData[playerId];
+                        if (player && player.team && weatherData[player.team]) {
+                            myWeatherScores.push(weatherData[player.team].score);
+                            if (!weatherData[player.team].isDome) myOutdoorCount++;
+                        }
+                    });
+                    
+                    const myAvgWeather = myWeatherScores.length > 0 
+                        ? Math.round(myWeatherScores.reduce((a, b) => a + b, 0) / myWeatherScores.length)
+                        : 0;
+                    const weatherAdvantage = myAvgWeather - avgWeatherScore;
+                    
+                    document.getElementById('myWeatherScore').textContent = myAvgWeather;
+                    document.getElementById('myOutdoorPlayers').textContent = myOutdoorCount;
+                    document.getElementById('myWeatherAdvantage').textContent = 
+                        weatherAdvantage > 0 ? `+${weatherAdvantage}` : weatherAdvantage.toString();
+                    document.getElementById('myWeatherAdvantage').className = 
+                        `text-2xl font-bold ${weatherAdvantage > 0 ? 'text-green-600' : weatherAdvantage < 0 ? 'text-red-600' : 'text-gray-600'}`;
+                    
+                    document.getElementById('myTeamSection').classList.remove('hidden');
+                }
+
+                // Create all matchups with weather info
+                const matchupsHTML = matchups.map((matchup, index) => {
+                    const startersHTML = matchup.starters?.map(playerId => createPlayerCard(playerId, false)).join('') || '';
+                    const isMyMatchup = myRoster && matchup.roster_id === myRoster.roster_id;
+                    
+                    // Calculate matchup weather score
+                    let matchupWeatherScores = [];
+                    if (matchup.starters) {
+                        matchup.starters.forEach(playerId => {
+                            const player = playersData[playerId];
+                            if (player && player.team && weatherData[player.team]) {
+                                matchupWeatherScores.push(weatherData[player.team].score);
+                            }
+                        });
+                    }
+                    const matchupAvgWeather = matchupWeatherScores.length > 0 
+                        ? Math.round(matchupWeatherScores.reduce((a, b) => a + b, 0) / matchupWeatherScores.length)
+                        : 0;
+                    
+                    return `
+                        <div class="bg-white rounded-lg shadow-lg p-6 ${isMyMatchup ? 'ring-2 ring-green-400 bg-green-50' : ''}">
+                            <div class="mb-4">
+                                <div class="flex justify-between items-center">
+                                    <h3 class="text-lg font-bold text-gray-800">
+                                        Matchup ${matchup.matchup_id} ${isMyMatchup ? '🏆 (MY TEAM)' : ''}
+                                    </h3>
+                                    <div class="flex items-center space-x-4 text-sm">
+                                        <div class="text-gray-600">
+                                            Points: ${(matchup.points || 0).toFixed(1)}
+                                        </div>
+                                        <div class="${getWeatherScoreColor(matchupAvgWeather)} px-2 py-1 rounded-full text-xs font-medium">
+                                            Weather: ${matchupAvgWeather}/100
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            ${matchup.starters ? `
+                                <div>
+                                    <h4 class="font-semibold text-gray-700 mb-4">Starting Lineup</h4>
+                                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+                                        ${startersHTML}
+                                    </div>
+                                </div>
+                            ` : '<div class="text-gray-500">No lineup data available</div>'}
+                        </div>
+                    `;
+                }).join('');
+
+                document.getElementById('matchupsContainer').innerHTML = matchupsHTML;
+                
+                const now = new Date();
+                document.getElementById('apiStatus').textContent = 
+                    `Live data + weather loaded • Last updated: ${now.toLocaleTimeString()} • Next update in 2 minutes`;
+
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+                document.getElementById('apiStatus').textContent = `Error: ${error.message}`;
+            }
+        }
+
+        // Initialize everything
+        async function initialize() {
+            try {
+                console.log('Initializing dashboard with weather data...');
+                
+                // Load all data in parallel
+                const [week, players, rosters, users] = await Promise.all([
+                    getCurrentNFLWeek(),
+                    fetchAllPlayers(),
+                    fetchRosters(),
+                    fetchUsers(),
+                    loadWeatherData() // Load weather data for all stadiums
+                ]);
+
+                currentWeek = week;
+                playersData = players;
+                rostersData = rosters;
+                usersData = users;
+
+                console.log('All data loaded successfully');
+                
+                // Show dashboard
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+
+                // Initial dashboard update
+                await updateDashboard();
+
+                // Auto-refresh every 2 minutes
+                updateInterval = setInterval(updateDashboard, 120000);
+                
+                console.log('Dashboard with weather analysis ready!');
+
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                document.getElementById('loadingState').innerHTML = `
+                    <div class="text-center">
+                        <div class="text-red-600 text-xl font-semibold mb-2">Error Loading Data</div>
+                        <div class="text-gray-600 mb-4">${error.message}</div>
+                        <button onclick="location.reload()" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-start
+        document.addEventListener('DOMContentLoaded', initialize);
+
+        // Cleanup
+        window.addEventListener('beforeunload', () => {
+            if (updateInterval) clearInterval(updateInterval);
+        });
+    </script>
+</body>
+</html>

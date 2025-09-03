@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug Fantasy Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gray-100 p-6">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">Debug Dashboard</h1>
+        
+        <div id="debug-log" class="bg-white p-4 rounded-lg shadow mb-6">
+            <h2 class="text-xl font-semibold mb-4">Debug Log</h2>
+            <div id="log-content" class="text-sm font-mono space-y-1"></div>
+        </div>
+        
+        <div id="data-display" class="bg-white p-4 rounded-lg shadow">
+            <h2 class="text-xl font-semibold mb-4">Data Status</h2>
+            <div id="data-content" class="space-y-2"></div>
+        </div>
+        
+        <button onclick="testAPI()" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+            Test API Calls
+        </button>
+    </div>
+
+    <script>
+        const MY_LEAGUE_ID = '1254921201826942976';
+        const SLEEPER_BASE_URL = 'https://api.sleeper.app/v1';
+        
+        function log(message) {
+            console.log(message);
+            const logContent = document.getElementById('log-content');
+            const logEntry = document.createElement('div');
+            logEntry.textContent = `${new Date().toLocaleTimeString()}: ${message}`;
+            logContent.appendChild(logEntry);
+            logContent.scrollTop = logContent.scrollHeight;
+        }
+        
+        function updateData(key, value) {
+            const dataContent = document.getElementById('data-content');
+            let existingDiv = document.getElementById(`data-${key}`);
+            if (!existingDiv) {
+                existingDiv = document.createElement('div');
+                existingDiv.id = `data-${key}`;
+                dataContent.appendChild(existingDiv);
+            }
+            existingDiv.innerHTML = `<strong>${key}:</strong> ${JSON.stringify(value, null, 2)}`;
+        }
+        
+        async function testAPI() {
+            log('Starting API tests...');
+            
+            // Test 1: Current week
+            try {
+                log('Testing current week API...');
+                const response = await fetch(`${SLEEPER_BASE_URL}/state/nfl`);
+                const data = await response.json();
+                log(`Current week: ${data.week}`);
+                updateData('currentWeek', data.week);
+            } catch (error) {
+                log(`Current week failed: ${error.message}`);
+            }
+            
+            // Test 2: League info
+            try {
+                log('Testing league API...');
+                const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}`);
+                const data = await response.json();
+                log(`League name: ${data.name}`);
+                updateData('leagueInfo', { name: data.name, teams: data.total_rosters });
+            } catch (error) {
+                log(`League failed: ${error.message}`);
+            }
+            
+            // Test 3: Rosters
+            try {
+                log('Testing rosters API...');
+                const response = await fetch(`${SLEEPER_BASE_URL}/league/${MY_LEAGUE_ID}/rosters`);
+                const data = await response.json();
+                log(`Found ${data.length} rosters`);
+                updateData('rostersCount', data.length);
+                
+                // Show first roster as example
+                if (data.length > 0) {
+                    updateData('sampleRoster', {
+                        roster_id: data[0].roster_id,
+                        player_count: data[0].players?.length || 0,
+                        starters_count: data[0].starters?.length || 0
+                    });
+                }
+            } catch (error) {
+                log(`Rosters failed: ${error.message}`);
+            }
+            
+            // Test 4: Players data (limited)
+            try {
+                log('Testing players API (this may take a moment)...');
+                const response = await fetch(`${SLEEPER_BASE_URL}/players/nfl`);
+                const data = await response.json();
+                const playerCount = Object.keys(data).length;
+                log(`Loaded ${playerCount} players`);
+                updateData('playersCount', playerCount);
+                
+                // Sample player
+                const samplePlayerId = Object.keys(data)[0];
+                const samplePlayer = data[samplePlayerId];
+                updateData('samplePlayer', {
+                    id: samplePlayerId,
+                    name: `${samplePlayer.first_name} ${samplePlayer.last_name}`,
+                    team: samplePlayer.team,
+                    position: samplePlayer.position
+                });
+                
+            } catch (error) {
+                log(`Players failed: ${error.message}`);
+            }
+            
+            log('API tests completed!');
+        }
+        
+        // Auto-start on load
+        document.addEventListener('DOMContentLoaded', testAPI);
+    </script>
+</body>
+</html>

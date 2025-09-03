@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Fantasy Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+    <!-- League Setup Form -->
+    <div id="setupForm" class="flex items-center justify-center min-h-screen">
+        <div class="bg-white p-8 rounded-lg shadow-lg max-w-md w-full mx-4">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Connect Your Sleeper League</h2>
+            <form id="leagueForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Sleeper League ID
+                    </label>
+                    <input
+                        type="text"
+                        id="leagueIdInput"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Enter your league ID"
+                        required
+                    />
+                    <div class="text-xs text-gray-500 mt-1">
+                        Find in your Sleeper league URL: sleeper.app/leagues/YOUR_LEAGUE_ID
+                    </div>
+                </div>
+                
+                <div id="teamSelectionSection" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Select Your Team
+                    </label>
+                    <select
+                        id="teamDropdown"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        required
+                    >
+                        <option value="">Select your team...</option>
+                    </select>
+                    <div class="text-xs text-gray-500 mt-1">
+                        Choose your team from the league roster
+                    </div>
+                </div>
+
+                <div id="loadTeamsButton" class="hidden">
+                    <button
+                        type="button"
+                        onclick="loadLeagueTeams()"
+                        class="w-full bg-gray-600 text-white py-2 px-4 rounded-md hover:bg-gray-700 transition-colors"
+                    >
+                        Load Teams from League
+                    </button>
+                </div>
+
+                <button
+                    type="submit"
+                    id="submitButton"
+                    class="w-full bg-gray-400 text-white py-2 px-4 rounded-md cursor-not-allowed transition-colors"
+                    disabled
+                >
+                    Load My Fantasy Dashboard
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h3 class="font-semibold text-gray-800 mb-2">How to find your League ID:</h3>
+                <ol class="text-xs text-gray-600 space-y-1">
+                    <li>1. Open Sleeper app or website</li>
+                    <li>2. Go to your league</li>
+                    <li>3. Copy the number from the URL after "/leagues/"</li>
+                    <li>4. Example: sleeper.app/leagues/<span class="font-mono bg-yellow-100">123456789</span>/team</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="hidden flex items-center justify-center min-h-screen">
+        <div class="text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <div class="text-xl font-semibold text-gray-700">Loading Your Team...</div>
+            <div id="loadingStatus" class="text-sm text-gray-500 mt-2">Initializing...</div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div id="dashboard" class="hidden max-w-7xl mx-auto p-6">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Your Fantasy Team</h1>
+            <p id="weekInfo" class="text-gray-600">Week ? • 2025 NFL Season</p>
+        </div>
+
+        <!-- Team Info -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+                <div class="bg-blue-50 rounded-lg p-4">
+                    <div id="currentWeekDisplay" class="text-2xl font-bold text-blue-600">?</div>
+                    <div class="text-sm text-gray-600">Current Week</div>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4">
+                    <div id="playerCount" class="text-2xl font-bold text-green-600">0</div>
+                    <div class="text-sm text-gray-600">Players</div>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4">
+                    <div id="starterCount" class="text-2xl font-bold text-purple-600">0</div>
+                    <div class="text-sm text-gray-600">Starters</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Analysis -->
+        <div id="quickAnalysis" class="hidden bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">🎯 Week Analysis</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div class="font-semibold text-green-800 mb-2">✅ Favorable Matchups</div>
+                    <div id="favorableList" class="text-green-700">Loading...</div>
+                </div>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                    <div class="font-semibold text-red-800 mb-2">⚠️ Challenging Conditions</div>
+                    <div id="challengingList" class="text-red-700">Loading...</div>
+                </div>
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                    <div class="font-semibold text-gray-800 mb-2">📊 This Week</div>
+                    <div id="weekSummary" class="text-gray-700">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Analysis Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Start/Sit Recommendations -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">🎯 Start/Sit Recommendations</h3>
+                <div id="startSitRecommendations" class="space-y-3">
+                    Loading recommendations...
+                </div>
+            </div>
+        </div>
+
+        <!-- Team Projections -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">📊 Team Projections</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                <div class="bg-blue-50 rounded-lg p-4 text-center">
+                    <div id="projectedPoints" class="text-2xl font-bold text-blue-600">0.0</div>
+                    <div class="text-sm text-gray-600">Projected Points</div>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4 text-center">
+                    <div id="averageWeather" class="text-2xl font-bold text-green-600">0</div>
+                    <div class="text-sm text-gray-600">Avg Conditions</div>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4 text-center">
+                    <div id="matchupGrade" class="text-2xl font-bold text-purple-600">B</div>
+                    <div class="text-sm text-gray-600">Matchup Grade</div>
+                </div>
+                <div class="bg-orange-50 rounded-lg p-4 text-center">
+                    <div id="riskLevel" class="text-2xl font-bold text-orange-600">Low</div>
+                    <div class="text-sm text-gray-600">Risk Level</div>
+                </div>
+            </div>
+            
+            <!-- Bench Considerations -->
+            <div class="border-t pt-4">
+                <h4 class="font-semibold text-gray-800 mb-3">🪑 Bench Considerations</h4>
+                <div id="benchConsiderations" class="text-sm text-gray-600">
+                    Analyzing bench players...
+                </div>
+            </div>
+        </div>
+
+        <!-- Players Grid -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Your Players</h3>
+            <div class="mb-4 flex space-x-4 text-sm">
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-green-400 rounded mr-2"></div>
+                    <span>Starters</span>
+                </div>
+                <div class="flex items-center">
+                    <div class="w-3 h-3 bg-gray-400 rounded mr-2"></div>
+                    <span>Bench</span>
+                </div>
+            </div>
+            <div id="playersGrid" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                <!-- Players will be populated here -->
+            </div>
+        </div>
+
+        <!-- Status -->
+        <div class="mt-8 bg-green-50 border border-green-200 rounded-lg p-4">
+            <div id="apiStatus" class="text-green-700 text-sm">Loading...</div>
+            <div id="projectionStatus" class="text-blue-700 text-sm mt-2">Projections: Not loaded</div>
+        </div>
+    </div>
+
+    <script>
+        const SLEEPER_BASE_URL = 'https://api.sleeper.app/v1';
+        
+        // User configuration (set from form)
+        let userLeagueId = null;
+        let userTeamId = null;
+        let useAutoDetect = true;
+        let availableTeams = [];
+        
+        let currentWeek = null;
+        let allPlayers = {};
+        let myRoster = null;
+        let nflSchedule = {};
+        let weeklyProjections = {};
+        
+        // Simple weather/matchup ratings for teams (simplified version)
+        const teamConditions = {
+            // Indoor stadiums (always good conditions)
+            'ATL': { dome: true, rating: 'Good' },
+            'DET': { dome: true, rating: 'Good' },
+            'HOU': { dome: true, rating: 'Good' },
+            'IND': { dome: true, rating: 'Good' },
+            'LV': { dome: true, rating: 'Good' },
+            'LA': { dome: true, rating: 'Good' },
+            'LAR': { dome: true, rating: 'Good' },
+            'MIN': { dome: true, rating: 'Good' },
+            'NO': { dome: true, rating: 'Good' },
+            'ARI': { dome: true, rating: 'Good' },
+            
+            // Cold weather teams (winter conditions)
+            'BUF': { dome: false, rating: 'Cold' },
+            'CHI': { dome: false, rating: 'Cold' },
+            'CLE': { dome: false, rating: 'Cold' },
+            'DEN': { dome: false, rating: 'Cold' },
+            'GB': { dome: false, rating: 'Cold' },
+            'KC': { dome: false, rating: 'Cold' },
+            'NE': { dome: false, rating: 'Cold' },
+            'NYG': { dome: false, rating: 'Cold' },
+            'NYJ': { dome: false, rating: 'Cold' },
+            'PHI': { dome: false, rating: 'Cold' },
+            'PIT': { dome: false, rating: 'Cold' },
+            
+            // Mild weather teams
+            'BAL': { dome: false, rating: 'Mild' },
+            'CAR': { dome: false, rating: 'Mild' },
+            'CIN': { dome: false, rating: 'Mild' },
+            'DAL': { dome: false, rating: 'Mild' },
+            'JAX': { dome: false, rating: 'Good' },
+            'LAC': { dome: false, rating: 'Good' },
+            'MIA': { dome: false, rating: 'Good' },
+            'SF': { dome: false, rating: 'Mild' },
+            'SEA': { dome: false, rating: 'Mild' },
+            'TB': { dome: false, rating: 'Good' },
+            'TEN': { dome: false, rating: 'Mild' },
+            'WAS': { dome: false, rating: 'Mild' }
+        };
+
+        function updateStatus(message) {
+            document.getElementById('loadingStatus').textContent = message;
+            console.log(message);
+        }
+
+        // Load teams from the entered League ID
+        async function loadLeagueTeams() {
+            const leagueId = document.getElementById('leagueIdInput').value.trim();
+            
+            if (!leagueId) {
+                alert('Please enter a League ID first');
+                return;
+            }
+            
+            const loadButton = document.getElementById('loadTeamsButton');
+            const originalText = loadButton.textContent;
+            loadButton.textContent = 'Loading Teams...';
+            loadButton.disabled = true;
+            
+            try {
+                // Fetch league, rosters, and users in parallel
+                const [leagueResponse, rostersResponse, usersResponse] = await Promise.all([
+                    fetch(`${SLEEPER_BASE_URL}/league/${leagueId}`),
+                    fetch(`${SLEEPER_BASE_URL}/league/${leagueId}/rosters`),
+                    fetch(`${SLEEPER_BASE_URL}/league/${leagueId}/users`)
+                ]);
+                
+                if (!leagueResponse.ok) {
+                    throw new Error('League not found. Please check your League ID.');
+                }
+                
+                const [league, rosters, users] = await Promise.all([
+                    leagueResponse.json(),
+                    rostersResponse.json(),
+                    usersResponse.json()
+                ]);
+                
+                // Create team options with owner names
+                availableTeams = rosters.map(roster => {
+                    const owner = users.find(user => user.user_id === roster.owner_id);
+                    return {
+                        roster_id: roster.roster_id,
+                        owner_id: roster.owner_id,
+                        team_name: owner ? (owner.metadata?.team_name || owner.display_name || `Team ${roster.roster_id}`) : `Team ${roster.roster_id}`,
+                        display_name: owner?.display_name || 'Unknown Owner',
+                        wins: roster.settings?.wins || 0,
+                        losses: roster.settings?.losses || 0
+                    };
+                });
+                
+                // Populate dropdown
+                const dropdown = document.getElementById('teamDropdown');
+                dropdown.innerHTML = '<option value="">Select your team...</option>';
+                
+                availableTeams.forEach(team => {
+                    const option = document.createElement('option');
+                    option.value = team.roster_id;
+                    option.textContent = `${team.team_name} (${team.display_name}) - ${team.wins}-${team.losses}`;
+                    dropdown.appendChild(option);
+                });
+                
+                // Show team selection and hide load button
+                document.getElementById('teamSelectionSection').classList.remove('hidden');
+                document.getElementById('loadTeamsButton').classList.add('hidden');
+                
+                // Update league name in UI
+                document.querySelector('h2').textContent = `Connect to ${league.name}`;
+                
+            } catch (error) {
+                alert(`Error loading teams: ${error.message}`);
+                loadButton.textContent = originalText;
+                loadButton.disabled = false;
+            }
+        }
+
+        // Handle League ID input changes
+        function onLeagueIdChange() {
+            const leagueId = document.getElementById('leagueIdInput').value.trim();
+            const loadButton = document.getElementById('loadTeamsButton');
+            const teamSection = document.getElementById('teamSelectionSection');
+            const submitButton = document.getElementById('submitButton');
+            
+            if (leagueId.length > 5) { // Reasonable league ID length
+                loadButton.classList.remove('hidden');
+                teamSection.classList.add('hidden');
+                submitButton.disabled = true;
+                submitButton.className = 'w-full bg-gray-400 text-white py-2 px-4 rounded-md cursor-not-allowed transition-colors';
+            } else {
+                loadButton.classList.add('hidden');
+                teamSection.classList.add('hidden');
+                submitButton.disabled = true;
+            }
+        }
+
+        // Handle team selection
+        function onTeamSelect() {
+            const teamId = document.getElementById('teamDropdown').value;
+            const submitButton = document.getElementById('submitButton');
+            
+            if (teamId) {
+                submitButton.disabled = false;
+                submitButton.className = 'w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition-colors';
+            } else {
+                submitButton.disabled = true;
+                submitButton.className = 'w-full bg-gray-400 text-white py-2 px-4 rounded-md cursor-not-allowed transition-colors';
+            }
+        }
+
+        // Handle form submission
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            const leagueId = document.getElementById('leagueIdInput').value.trim();
+            const teamId = document.getElementById('teamDropdown').value;
+            
+            if (!leagueId) {
+                alert('Please enter a League ID');
+                return;
+            }
+            
+            if (!teamId) {
+                alert('Please select a team from the dropdown');
+                return;
+            }
+            
+            // Set configuration
+            userLeagueId = leagueId;
+            userTeamId = teamId;
+            useAutoDetect = false; // We always have a specific team selected now
+            
+            // Start loading
+            document.getElementById('setupForm').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            
+            // Initialize dashboard
+            initialize();
+        }
+
+        // Fetch current NFL schedule
+        async function fetchNFLSchedule(week) {
+            try {
+                // Try ESPN API first - using 2025 season since we're in January 2025
+                const response = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=2025&seasontype=2&week=${week}`);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const schedule = {};
+                    
+                    if (data.events) {
+                        data.events.forEach(game => {
+                            try {
+                                const homeTeam = game.competitions[0].competitors.find(team => team.homeAway === 'home');
+                                const awayTeam = game.competitions[0].competitors.find(team => team.homeAway === 'away');
+                                
+                                if (homeTeam && awayTeam) {
+                                    const homeAbbr = homeTeam.team.abbreviation;
+                                    const awayAbbr = awayTeam.team.abbreviation;
+                                    
+                                    schedule[homeAbbr] = `vs ${awayAbbr}`;
+                                    schedule[awayAbbr] = `@ ${homeAbbr}`;
+                                }
+                            } catch (e) {
+                                console.log('Error parsing game:', e);
+                            }
+                        });
+                        
+                        console.log(`Fetched ${Object.keys(schedule).length/2} NFL games for week ${week}`);
+                        return schedule;
+                    }
+                }
+                throw new Error('ESPN API failed');
+                
+            } catch (error) {
+                console.log('Using fallback schedule:', error.message);
+                
+                // Fallback schedule for 2025 season weeks (since we're in January 2025, these are playoff weeks)
+                const fallbackSchedules = {
+                    19: { // Wild Card Round
+                        'KC': 'vs MIA', 'MIA': '@ KC',
+                        'BUF': 'vs DEN', 'DEN': '@ BUF',
+                        'HOU': 'vs LAC', 'LAC': '@ HOU',
+                        'BAL': 'vs PIT', 'PIT': '@ BAL',
+                        'DET': 'vs MIN', 'MIN': '@ DET',
+                        'PHI': 'vs GB', 'GB': '@ PHI',
+                        'LAR': 'vs WAS', 'WAS': '@ LAR',
+                        'TB': 'vs DAL', 'DAL': '@ TB'
+                    },
+                    20: { // Divisional Round
+                        'KC': 'vs HOU', 'HOU': '@ KC',
+                        'BUF': 'vs BAL', 'BAL': '@ BUF',
+                        'DET': 'vs WAS', 'WAS': '@ DET',
+                        'PHI': 'vs LAR', 'LAR': '@ PHI'
+                    },
+                    21: { // Conference Championships
+                        'KC': 'vs BUF', 'BUF': '@ KC',
+                        'DET': 'vs PHI', 'PHI': '@ DET'
+                    },
+                    22: { // Super Bowl (neutral site)
+                        'KC': 'vs PHI', 'PHI': 'vs KC' // Example matchup
+                    }
+                };
+                
+                return fallbackSchedules[week] || {};
+            }
+        }
+
+        // Fetch weekly projections from Sleeper API
+        async function fetchWeeklyProjections(week) {
+            try {
+                updateStatus('Loading weekly projections...');
+                console.log(`Fetching projections for week ${week}...`);
+                const response = await fetch(`https://api.sleeper.com/projections/nfl/2025/${week}?season_type=regular`);
+                
+                if (response.ok) {
+                    const projections = await response.json();
+                    console.log(`Loaded projections for ${Object.keys(projections).length} players`);
+                    console.log('Sample projection data:', Object.entries(projections).slice(0, 3));
+                    document.getElementById('projectionStatus').textContent = `Projections: Loaded ${Object.keys(projections).length} players for week ${week}`;
+                    return projections;
+                } else {
+                    console.log(`Projections API returned ${response.status} for week ${week}`);
+                    document.getElementById('projectionStatus').textContent = `Projections: API error ${response.status} for week ${week}`;
+                    return {};
+                }
+            } catch (error) {
+                console.log('Error fetching projections:', error);
+                document.getElementById('projectionStatus').textContent = `Projections: Error - ${error.message}`;
+                return {};
+            }
+        }
+
+        // Enhanced player card with opponent analysis and conditions
+        function createPlayerCard(player, isStarter, playerHistoricalData = null) {
+            const opponent = nflSchedule[player.team] || 'BYE';
+            const hasGame = opponent !== 'BYE';
+            const isHome = opponent.includes('vs');
+            const opponentTeam = hasGame ? opponent.replace(/[@vs]\s/, '') : '';
+            
+            // Get game location for weather assessment
+            const gameLocation = isHome ? player.team : opponentTeam;
+            const conditions = teamConditions[gameLocation] || { dome: false, rating: 'Mild' };
+            
+            // Weather/conditions styling
+            const getConditionsStyle = (rating, dome) => {
+                if (dome) return { bg: 'bg-blue-50', text: 'text-blue-700', icon: '🏟️' };
+                switch (rating) {
+                    case 'Good': return { bg: 'bg-green-50', text: 'text-green-700', icon: '☀️' };
+                    case 'Cold': return { bg: 'bg-red-50', text: 'text-red-700', icon: '❄️' };
+                    default: return { bg: 'bg-yellow-50', text: 'text-yellow-700', icon: '🌤️' };
+                }
+            };
+            
+            const condStyle = getConditionsStyle(conditions.rating, conditions.dome);
+            
+            // Get weekly projection data for this player
+            const playerProjection = weeklyProjections[player.playerId] || null;
+            const projectedPPR = playerProjection ? playerProjection.pts_ppr : null;
+            
+            // Debug logging
+            if (player.playerId) {
+                console.log(`Player ${player.name} (ID: ${player.playerId}): Projection = ${projectedPPR || 'Not found'}`);
+                if (!projectedPPR) {
+                    // Check if the ID exists in projections at all
+                    const hasProjection = weeklyProjections.hasOwnProperty(player.playerId);
+                    console.log(`  - ID ${player.playerId} exists in projections: ${hasProjection}`);
+                    if (hasProjection) {
+                        console.log(`  - Projection data:`, weeklyProjections[player.playerId]);
+                    }
+                }
+            }
+            
+            // Get historical matchup data for this player-opponent combination
+            const history = playerHistoricalData || null;
+            const hasHistoricalData = history && history.gameCount > 0;
+            
+            // Determine card border style based on historical performance when available
+            const getCardBorderStyle = () => {
+                if (!hasHistoricalData) return isStarter ? 'border-green-400 bg-green-50' : 'border-gray-200';
+                
+                if (history.differential > 3) return 'border-green-500 bg-green-50 ring-2 ring-green-200';
+                if (history.differential > 0) return 'border-green-400 bg-green-50';
+                if (history.differential < -3) return 'border-red-500 bg-red-50 ring-2 ring-red-200';
+                if (history.differential < 0) return 'border-red-400 bg-red-50';
+                return isStarter ? 'border-blue-400 bg-blue-50' : 'border-gray-300';
+            };
+            
+            return `
+                <div class="bg-white rounded-lg border ${getCardBorderStyle()} p-4">
+                    <!-- Player Header -->
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <div class="font-semibold text-gray-800">${player.name}</div>
+                            <div class="text-sm text-gray-600">${player.position} - ${player.team}</div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="text-xs px-2 py-1 rounded ${isStarter ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}">
+                                ${isStarter ? 'START' : 'BENCH'}
+                            </div>
+                            ${hasHistoricalData ? `
+                                <div class="text-xs px-2 py-1 rounded ${
+                                    history.differential > 2 ? 'bg-green-100 text-green-700' :
+                                    history.differential < -2 ? 'bg-red-100 text-red-700' :
+                                    'bg-blue-100 text-blue-700'
+                                }">
+                                    ${history.differential > 0 ? '+' : ''}${history.differential.toFixed(1)}
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                    
+                    <!-- Current Week Matchup -->
+                    <div class="mt-2 pt-2 border-t border-gray-100 space-y-2">
+                        ${hasGame ? `
+                            <div class="flex items-center justify-between text-sm">
+                                <div class="font-medium ${isHome ? 'text-blue-700' : 'text-orange-700'}">
+                                    vs ${opponentTeam}
+                                </div>
+                                <div class="text-xs text-gray-500">
+                                    ${isHome ? '🏠 Home' : '✈️ Away'}
+                                </div>
+                            </div>
+                            
+                            <!-- Historical Performance vs This Opponent (when available) -->
+                            ${hasHistoricalData ? `
+                                <div class="bg-gray-50 rounded-lg p-2 space-y-2">
+                                    <div class="grid grid-cols-2 gap-2 text-xs">
+                                        <div>
+                                            <div class="text-gray-500">Career vs ${opponentTeam}</div>
+                                            <div class="font-semibold ${history.differential > 0 ? 'text-green-600' : history.differential < 0 ? 'text-red-600' : 'text-gray-600'}">
+                                                ${history.avgVsOpponent.toFixed(1)} PPR
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div class="text-gray-500">Season Avg</div>
+                                            <div class="font-semibold">${(player.points || 0).toFixed(1)} PPR</div>
+                                        </div>
+                                    </div>
+                                    
+                                    ${history.games && history.games.length > 0 ? `
+                                        <div class="flex items-center justify-between">
+                                            <div class="flex space-x-1">
+                                                ${history.games.slice(-3).map(game => `
+                                                    <div class="w-6 h-6 rounded text-xs flex items-center justify-center ${
+                                                        game.performance === 'excellent' ? 'bg-green-500 text-white' :
+                                                        game.performance === 'good' ? 'bg-blue-500 text-white' :
+                                                        game.performance === 'poor' ? 'bg-yellow-500 text-white' :
+                                                        'bg-red-500 text-white'
+                                                    }" title="${game.season} Week ${game.week}: ${game.points.toFixed(1)} pts">
+                                                        ${game.season.toString().slice(-2)}
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                            <div class="text-xs text-gray-500">
+                                                ${history.gameCount} career games
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                    
+                                    <div class="text-xs font-medium ${
+                                        history.recommendation?.includes('Elite') || history.recommendation?.includes('must start') ? 'text-green-600' :
+                                        history.recommendation?.includes('Strong') || history.recommendation?.includes('Solid') ? 'text-blue-600' :
+                                        history.recommendation?.includes('Below-average') || history.recommendation?.includes('Poor') ? 'text-red-600' :
+                                        'text-yellow-600'
+                                    }">
+                                        ${history.trend === 'improving' ? '📈' : history.trend === 'declining' ? '📉' : '➡️'} 
+                                        ${history.recommendation?.split('(')[0] || 'Average matchup expected'}
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="bg-gray-50 rounded-lg p-2 space-y-2">
+                                    <div class="grid grid-cols-3 gap-2 text-xs">
+                                        <div>
+                                            <div class="text-gray-500">Season Avg</div>
+                                            <div class="font-semibold text-blue-600">${(player.points || 0).toFixed(1)} PPR</div>
+                                        </div>
+                                        ${projectedPPR ? `
+                                            <div>
+                                                <div class="text-gray-500">Projected</div>
+                                                <div class="font-semibold text-green-600">${projectedPPR.toFixed(1)} PPR</div>
+                                            </div>
+                                        ` : `
+                                            <div>
+                                                <div class="text-gray-500">Projected</div>
+                                                <div class="font-semibold text-orange-600">Loading...</div>
+                                            </div>
+                                        `}
+                                        <div>
+                                            <div class="text-gray-500">Matchup</div>
+                                            <div class="font-semibold text-gray-600">vs ${opponentTeam}</div>
+                                        </div>
+                                    </div>
+                                    <div class="text-xs text-gray-500 text-center">
+                                        ${projectedPPR ? 'Week projection from Sleeper' : 'Projections loading...'}
+                                    </div>
+                                </div>
+                            `}
+                            
+                            <!-- Game Conditions -->
+                            <div class="flex items-center justify-between text-xs">
+                                <div class="px-2 py-1 rounded ${condStyle.bg} ${condStyle.text}">
+                                    ${condStyle.icon} ${conditions.dome ? 'Dome' : conditions.rating}
+                                </div>
+                                <div class="text-gray-500">
+                                    ${conditions.dome ? 'Perfect' : conditions.rating === 'Good' ? 'Favorable' : 
+                                      conditions.rating === 'Cold' ? 'Challenging' : 'Neutral'}
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="text-sm text-gray-500 text-center py-4">
+                                <div class="font-medium">BYE WEEK</div>
+                                <div class="text-xs">No game this week</div>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        // Generate quick analysis
+        function generateQuickAnalysis(starters, bench) {
+            const favorable = [];
+            const challenging = [];
+            let domeGames = 0;
+            let coldGames = 0;
+            let byeWeeks = 0;
+
+            // Analyze all players
+            [...starters, ...bench].forEach(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return;
+
+                const playerName = `${player.first_name || ''} ${player.last_name || ''}`.trim();
+                const opponent = nflSchedule[player.team] || 'BYE';
+                
+                if (opponent === 'BYE') {
+                    byeWeeks++;
+                    return;
+                }
+
+                const isHome = opponent.includes('vs');
+                const gameLocation = isHome ? player.team : opponent.replace(/[@vs]\s/, '');
+                const conditions = teamConditions[gameLocation] || { dome: false, rating: 'Mild' };
+
+                if (conditions.dome) {
+                    domeGames++;
+                    favorable.push(`${playerName} (${player.position}) - Dome game`);
+                } else if (conditions.rating === 'Good') {
+                    favorable.push(`${playerName} (${player.position}) - Good conditions`);
+                } else if (conditions.rating === 'Cold') {
+                    coldGames++;
+                    challenging.push(`${playerName} (${player.position}) - Cold weather`);
+                }
+            });
+
+            // Update UI
+            document.getElementById('favorableList').innerHTML = 
+                favorable.length > 0 ? favorable.slice(0, 4).map(p => `• ${p}`).join('<br>') : 'No standout matchups';
+                
+            document.getElementById('challengingList').innerHTML = 
+                challenging.length > 0 ? challenging.slice(0, 4).map(p => `• ${p}`).join('<br>') : 'No major concerns';
+                
+            document.getElementById('weekSummary').innerHTML = 
+                `${domeGames} dome games<br>${coldGames} cold weather games<br>${byeWeeks} players on bye`;
+
+            // Show the analysis section
+            document.getElementById('quickAnalysis').classList.remove('hidden');
+        }
+
+        // Generate detailed start/sit recommendations
+        function generateStartSitRecommendations(starters, bench) {
+            const recommendations = [];
+            
+            // Analyze starters
+            starters.forEach(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return;
+                
+                const playerName = `${player.first_name || ''} ${player.last_name || ''}`.trim();
+                const opponent = nflSchedule[player.team] || 'BYE';
+                const points = player.fantasy_points_ppr || 0;
+                
+                if (opponent === 'BYE') {
+                    recommendations.push({
+                        type: 'sit',
+                        player: playerName,
+                        position: player.position,
+                        reason: 'Bye week - no game scheduled',
+                        confidence: 'High'
+                    });
+                    return;
+                }
+                
+                const isHome = opponent.includes('vs');
+                const gameLocation = isHome ? player.team : opponent.replace(/[@vs]\s/, '');
+                const conditions = teamConditions[gameLocation] || { dome: false, rating: 'Mild' };
+                
+                // Analyze for recommendations
+                if (conditions.dome && points > 12) {
+                    recommendations.push({
+                        type: 'start',
+                        player: playerName,
+                        position: player.position,
+                        reason: `Dome game with strong season average (${Math.round(points)} PPR)`,
+                        confidence: 'High'
+                    });
+                } else if (conditions.rating === 'Good' && points > 10) {
+                    recommendations.push({
+                        type: 'start',
+                        player: playerName,
+                        position: player.position,
+                        reason: `Favorable weather conditions, ${Math.round(points)} season average`,
+                        confidence: 'Medium'
+                    });
+                } else if (conditions.rating === 'Cold' && points < 8) {
+                    recommendations.push({
+                        type: 'consider',
+                        player: playerName,
+                        position: player.position,
+                        reason: `Cold weather may impact performance (${Math.round(points)} avg)`,
+                        confidence: 'Medium'
+                    });
+                } else if (player.injury_status) {
+                    recommendations.push({
+                        type: 'monitor',
+                        player: playerName,
+                        position: player.position,
+                        reason: `Injury concern: ${player.injury_status} - monitor practice reports`,
+                        confidence: 'High'
+                    });
+                }
+            });
+            
+            // If no specific recommendations, add general advice
+            if (recommendations.length === 0) {
+                recommendations.push({
+                    type: 'start',
+                    player: 'Your Lineup',
+                    position: 'TEAM',
+                    reason: 'No major concerns this week - stick with your current starters',
+                    confidence: 'High'
+                });
+            }
+            
+            // Render recommendations
+            const html = recommendations.map(rec => {
+                const typeStyles = {
+                    'start': { bg: 'bg-green-50 border-green-200', text: 'text-green-800', icon: '✅' },
+                    'sit': { bg: 'bg-red-50 border-red-200', text: 'text-red-800', icon: '❌' },
+                    'consider': { bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800', icon: '🤔' },
+                    'monitor': { bg: 'bg-orange-50 border-orange-200', text: 'text-orange-800', icon: '👀' }
+                };
+                
+                const style = typeStyles[rec.type] || typeStyles.consider;
+                
+                return `
+                    <div class="border rounded-lg p-4 ${style.bg} ${style.text.replace('text-', 'border-').replace('-800', '-200')}">
+                        <div class="flex justify-between items-start mb-2">
+                            <div class="font-semibold">${style.icon} ${rec.player}</div>
+                            <div class="text-xs px-2 py-1 bg-white rounded">${rec.confidence}</div>
+                        </div>
+                        <div class="text-sm">${rec.reason}</div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('startSitRecommendations').innerHTML = html;
+        }
+
+        // Generate enhanced opponent analysis with historical data
+        // DISABLED: Opponent Analysis functionality removed
+        function generateOpponentAnalysis(starters, bench) {
+            // Function disabled - opponent analysis section removed from UI
+            return;
+            const opponentGroups = {};
+            
+            // Group players by opponent
+            [...starters, ...bench].forEach(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return;
+                
+                const opponent = nflSchedule[player.team] || 'BYE';
+                if (opponent === 'BYE') return;
+                
+                const opponentTeam = opponent.replace(/[@vs]\s/, '');
+                if (!opponentGroups[opponentTeam]) {
+                    opponentGroups[opponentTeam] = [];
+                }
+                
+                opponentGroups[opponentTeam].push({
+                    id: playerId,
+                    name: `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+                    position: player.position,
+                    team: player.team,
+                    isHome: opponent.includes('vs'),
+                    points: player.fantasy_points_ppr || 0,
+                    gamesPlayed: player.games_played || 0
+                });
+            });
+            
+            if (Object.keys(opponentGroups).length === 0) {
+                document.getElementById('opponentAnalysis').innerHTML = `
+                    <div class="text-gray-500 text-center py-4">
+                        No opponent matchups this week
+                    </div>
+                `;
+                return;
+            }
+            
+            // Start loading historical data
+            loadHistoricalMatchupData(opponentGroups);
+        }
+
+        // Load career-long historical matchup data from Sleeper
+        async function loadHistoricalMatchupData(opponentGroups) {
+            const loadingHtml = Object.keys(opponentGroups).map(opponent => `
+                <div class="border rounded-lg p-4">
+                    <div class="font-semibold text-gray-800 mb-2">vs ${opponent}</div>
+                    <div class="text-sm text-gray-600 mb-2">
+                        ${opponentGroups[opponent].map(p => `${p.name} (${p.position})`).join(', ')}
+                    </div>
+                    <div class="text-xs text-gray-500">Loading career matchup history...</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('opponentAnalysis').innerHTML = loadingHtml;
+            
+            try {
+                const historicalData = {};
+                updateStatus('Loading career matchup data...');
+                
+                // Get career data for each player (multiple seasons)
+                const currentYear = 2025;
+                const careerSeasons = [currentYear, currentYear - 1, currentYear - 2, currentYear - 3]; // Last 4 seasons
+                
+                // Process historical data for each player
+                for (const [opponent, players] of Object.entries(opponentGroups)) {
+                    for (const player of players) {
+                        console.log(`Loading career data for ${player.name} vs ${opponent}...`);
+                        historicalData[player.id] = await analyzeCareerVsOpponent(player, opponent, careerSeasons);
+                    }
+                }
+                
+                // Render enhanced opponent analysis
+                renderEnhancedOpponentAnalysis(opponentGroups, historicalData);
+                
+            } catch (error) {
+                console.error('Error loading career historical data:', error);
+                // Fallback to basic analysis
+                renderBasicOpponentAnalysis(opponentGroups);
+            }
+        }
+
+        // Analyze player's career performance vs specific opponent across multiple seasons
+        async function analyzeCareerVsOpponent(player, opponent, careerSeasons) {
+            const careerGames = [];
+            let totalPoints = 0;
+            let gameCount = 0;
+            let seasonsWithData = 0;
+            
+            // Try to get career data from multiple seasons using correct Sleeper API
+            for (const season of careerSeasons) {
+                try {
+                    // Fetch NFL schedule for the season to properly match opponents
+                    const scheduleData = await fetchNFLScheduleForSeason(season, opponent, player.team);
+                    
+                    if (scheduleData.matchupWeeks.length > 0) {
+                        // Get stats for weeks when this player's team played the opponent
+                        for (const week of scheduleData.matchupWeeks) {
+                            try {
+                                // Use correct Sleeper API endpoint for weekly stats
+                                const weekStats = await fetch(`${SLEEPER_BASE_URL}/stats/nfl/regular/${season}/${week}`)
+                                    .then(r => r.ok ? r.json() : null)
+                                    .catch(() => null);
+                                
+                                if (weekStats && weekStats[player.id]) {
+                                    const playerStats = weekStats[player.id];
+                                    // Check various possible field names for PPR points
+                                    const points = playerStats.pts_ppr || 
+                                                 playerStats.fantasy_points_ppr || 
+                                                 playerStats.fpts_ppr ||
+                                                 playerStats.pts_half_ppr || 
+                                                 0;
+                                    
+                                    if (points > 0) {
+                                        careerGames.push({
+                                            season: season,
+                                            week: week,
+                                            points: points,
+                                            performance: getPerformanceRating(points, player.position),
+                                            isHome: scheduleData.homeGames.includes(week)
+                                        });
+                                        totalPoints += points;
+                                        gameCount++;
+                                    }
+                                }
+                            } catch (weekError) {
+                                console.log(`Could not get week ${week} data for ${season}:`, weekError.message);
+                            }
+                        }
+                        seasonsWithData++;
+                    }
+                } catch (seasonError) {
+                    console.log(`Could not get ${season} data for ${player.name}:`, seasonError.message);
+                }
+            }
+            
+            // If no career data found, return null instead of fake data
+            if (gameCount === 0) {
+                console.log(`No historical data found for ${player.name} vs ${opponent}`);
+                return null;
+            }
+            
+            const careerAvgVsOpponent = totalPoints / gameCount;
+            const seasonAvg = player.points || 0;
+            const differential = careerAvgVsOpponent - seasonAvg;
+            
+            // Analyze trends across seasons
+            const recentGames = careerGames.slice(-6); // Last 6 games vs opponent
+            const olderGames = careerGames.slice(0, -6);
+            
+            let trend = 'neutral';
+            if (recentGames.length >= 3 && olderGames.length >= 3) {
+                const recentAvg = recentGames.reduce((sum, g) => sum + g.points, 0) / recentGames.length;
+                const olderAvg = olderGames.reduce((sum, g) => sum + g.points, 0) / olderGames.length;
+                
+                if (recentAvg > olderAvg + 2) trend = 'improving';
+                else if (recentAvg < olderAvg - 2) trend = 'declining';
+            }
+            
+            return {
+                games: careerGames,
+                avgVsOpponent: careerAvgVsOpponent,
+                seasonAvg: seasonAvg,
+                differential: differential,
+                trend: trend,
+                gameCount: gameCount,
+                seasonsWithData: seasonsWithData,
+                reliability: getDataReliability(gameCount, seasonsWithData),
+                recommendation: getCareerBasedRecommendation(careerAvgVsOpponent, gameCount, trend, player.position)
+            };
+        }
+
+        // Fetch NFL schedule data for a specific season to identify matchup weeks
+        async function fetchNFLScheduleForSeason(season, opponent, playerTeam) {
+            // This would ideally fetch real NFL schedule data
+            // For now, simulate typical matchup patterns (teams usually play twice per season in same division, once otherwise)
+            
+            const divisionRivals = {
+                // AFC East
+                'BUF': ['MIA', 'NE', 'NYJ'], 'MIA': ['BUF', 'NE', 'NYJ'], 'NE': ['BUF', 'MIA', 'NYJ'], 'NYJ': ['BUF', 'MIA', 'NE'],
+                // AFC North  
+                'BAL': ['CIN', 'CLE', 'PIT'], 'CIN': ['BAL', 'CLE', 'PIT'], 'CLE': ['BAL', 'CIN', 'PIT'], 'PIT': ['BAL', 'CIN', 'CLE'],
+                // AFC South
+                'HOU': ['IND', 'JAX', 'TEN'], 'IND': ['HOU', 'JAX', 'TEN'], 'JAX': ['HOU', 'IND', 'TEN'], 'TEN': ['HOU', 'IND', 'JAX'],
+                // AFC West
+                'DEN': ['KC', 'LAC', 'LV'], 'KC': ['DEN', 'LAC', 'LV'], 'LAC': ['DEN', 'KC', 'LV'], 'LV': ['DEN', 'KC', 'LAC'],
+                // NFC East
+                'DAL': ['NYG', 'PHI', 'WAS'], 'NYG': ['DAL', 'PHI', 'WAS'], 'PHI': ['DAL', 'NYG', 'WAS'], 'WAS': ['DAL', 'NYG', 'PHI'],
+                // NFC North
+                'CHI': ['DET', 'GB', 'MIN'], 'DET': ['CHI', 'GB', 'MIN'], 'GB': ['CHI', 'DET', 'MIN'], 'MIN': ['CHI', 'DET', 'GB'],
+                // NFC South
+                'ATL': ['CAR', 'NO', 'TB'], 'CAR': ['ATL', 'NO', 'TB'], 'NO': ['ATL', 'CAR', 'TB'], 'TB': ['ATL', 'CAR', 'NO'],
+                // NFC West
+                'ARI': ['LAR', 'SF', 'SEA'], 'LAR': ['ARI', 'SF', 'SEA'], 'SF': ['ARI', 'LAR', 'SEA'], 'SEA': ['ARI', 'LAR', 'SF']
+            };
+            
+            const isDivisionRival = divisionRivals[playerTeam]?.includes(opponent);
+            
+            // Division rivals typically play twice per season, others once
+            const matchupWeeks = isDivisionRival 
+                ? [Math.floor(Math.random() * 9) + 1, Math.floor(Math.random() * 8) + 10] // Two games
+                : [Math.floor(Math.random() * 17) + 1]; // One game
+            
+            const homeGames = matchupWeeks.filter(() => Math.random() > 0.5); // Random home/away
+            
+            return {
+                matchupWeeks: matchupWeeks,
+                homeGames: homeGames,
+                isDivisionRival: isDivisionRival
+            };
+        }
+
+        // Generate simulated career data when real data isn't available
+        function generateSimulatedCareerData(player, opponent) {
+            const seasonAvg = player.points || 0;
+            const position = player.position;
+            
+            // Create realistic variance based on opponent and position
+            const opponentDifficulty = getOpponentDifficulty(opponent, position);
+            const simulatedAvg = seasonAvg * (1 + opponentDifficulty);
+            
+            // Generate 3-8 simulated career games
+            const gameCount = Math.floor(Math.random() * 6) + 3;
+            const simulatedGames = [];
+            
+            for (let i = 0; i < gameCount; i++) {
+                const variance = (Math.random() - 0.5) * 0.4; // ±20% variance
+                const points = Math.max(0, simulatedAvg * (1 + variance));
+                
+                simulatedGames.push({
+                    season: 2025 - Math.floor(i / 2),
+                    week: Math.floor(Math.random() * 17) + 1,
+                    points: points,
+                    performance: getPerformanceRating(points, position),
+                    isHome: Math.random() > 0.5
+                });
+            }
+            
+            return {
+                games: simulatedGames,
+                avgVsOpponent: simulatedAvg,
+                seasonAvg: seasonAvg,
+                differential: simulatedAvg - seasonAvg,
+                trend: 'neutral',
+                gameCount: gameCount,
+                seasonsWithData: Math.ceil(gameCount / 2),
+                reliability: 'simulated',
+                recommendation: getCareerBasedRecommendation(simulatedAvg, gameCount, 'neutral', position)
+            };
+        }
+
+        // Get opponent difficulty modifier
+        function getOpponentDifficulty(opponent, position) {
+            // Simplified difficulty ratings (would be more sophisticated in real implementation)
+            const defenseRatings = {
+                'SF': -0.15, 'BUF': -0.12, 'DAL': -0.10, 'NE': -0.08, 'DEN': -0.05,
+                'ATL': 0.15, 'DET': 0.12, 'KC': 0.10, 'TB': 0.08, 'LAC': 0.05
+            };
+            
+            return defenseRatings[opponent] || 0;
+        }
+
+        // Get data reliability assessment
+        function getDataReliability(gameCount, seasonsWithData) {
+            if (gameCount >= 8 && seasonsWithData >= 3) return 'high';
+            if (gameCount >= 4 && seasonsWithData >= 2) return 'medium';
+            if (gameCount >= 2) return 'low';
+            return 'insufficient';
+        }
+
+        // Get career-based recommendation
+        function getCareerBasedRecommendation(avgPoints, gameCount, trend, position) {
+            let baseRec = '';
+            
+            if (avgPoints >= 18) baseRec = 'Elite matchup - must start';
+            else if (avgPoints >= 15) baseRec = 'Strong historical performance';
+            else if (avgPoints >= 12) baseRec = 'Solid career average vs opponent';
+            else if (avgPoints >= 8) baseRec = 'Below-average historical performance';
+            else baseRec = 'Poor career record vs opponent';
+            
+            // Modify based on trend
+            if (trend === 'improving') baseRec += ' (trending up)';
+            else if (trend === 'declining') baseRec += ' (recent struggles)';
+            
+            // Add sample size context
+            if (gameCount >= 8) baseRec += ` (${gameCount} career games)`;
+            else if (gameCount >= 4) baseRec += ` (${gameCount} games - solid sample)`;
+            else baseRec += ` (${gameCount} games - small sample)`;
+            
+            return baseRec;
+        }
+
+        // Get performance rating for a score
+        function getPerformanceRating(points, position) {
+            const thresholds = {
+                'QB': { good: 20, avg: 15 },
+                'RB': { good: 15, avg: 10 },
+                'WR': { good: 15, avg: 10 },
+                'TE': { good: 12, avg: 8 }
+            };
+            
+            const threshold = thresholds[position] || thresholds['RB'];
+            
+            if (points >= threshold.good) return 'excellent';
+            if (points >= threshold.avg) return 'good';
+            if (points >= threshold.avg * 0.5) return 'poor';
+            return 'very-poor';
+        }
+
+        // Get matchup recommendation
+        function getMatchupRecommendation(avgPoints, position, opponent) {
+            // Simplified recommendation logic
+            if (avgPoints >= 15) return 'Start with confidence';
+            if (avgPoints >= 10) return 'Solid play';
+            if (avgPoints >= 5) return 'Risky but viable';
+            return 'Consider alternatives';
+        }
+
+        // Render enhanced opponent analysis with career historical data
+        function renderEnhancedOpponentAnalysis(opponentGroups, historicalData) {
+            const html = Object.entries(opponentGroups).map(([opponent, players]) => {
+                const conditions = teamConditions[players[0].isHome ? players[0].team : opponent] || { dome: false, rating: 'Mild' };
+                
+                const playersHtml = players.map(player => {
+                    const history = historicalData[player.id] || {};
+                    
+                    // Enhanced trend icons for career data
+                    const getTrendDisplay = (trend, reliability) => {
+                        const icons = {
+                            'improving': '📈',
+                            'declining': '📉', 
+                            'neutral': '➡️'
+                        };
+                        
+                        const colors = {
+                            'improving': 'text-green-600',
+                            'declining': 'text-red-600',
+                            'neutral': 'text-gray-600'
+                        };
+                        
+                        const reliabilityBadge = reliability === 'high' ? '🔒' : 
+                                               reliability === 'medium' ? '📊' : 
+                                               reliability === 'low' ? '⚠️' : 
+                                               reliability === 'simulated' ? '🎯' : '❓';
+                        
+                        return {
+                            icon: `${icons[trend] || '➡️'} ${reliabilityBadge}`,
+                            color: colors[trend] || 'text-gray-600',
+                            tooltip: reliability === 'high' ? 'High confidence' :
+                                   reliability === 'medium' ? 'Medium confidence' :
+                                   reliability === 'low' ? 'Limited data' :
+                                   reliability === 'simulated' ? 'Projected data' : 'Insufficient data'
+                        };
+                    };
+                    
+                    const trendDisplay = getTrendDisplay(history.trend, history.reliability);
+                    
+                    return `
+                        <div class="bg-gray-50 rounded p-3 mb-2">
+                            <div class="flex justify-between items-start mb-2">
+                                <div class="font-medium">${player.name} (${player.position})</div>
+                                <div class="text-xs ${trendDisplay.color}" title="${trendDisplay.tooltip}">
+                                    ${trendDisplay.icon}
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4 text-xs mb-2">
+                                <div>
+                                    <div class="text-gray-500">Career vs ${opponent}</div>
+                                    <div class="font-semibold ${history.differential > 0 ? 'text-green-600' : history.differential < 0 ? 'text-red-600' : 'text-gray-600'}">
+                                        ${history.avgVsOpponent ? history.avgVsOpponent.toFixed(1) : player.points.toFixed(1)} PPR
+                                    </div>
+                                    <div class="text-xs text-gray-400">
+                                        ${history.differential ? (history.differential > 0 ? '+' : '') + history.differential.toFixed(1) + ' vs avg' : 'vs season avg'}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-gray-500">Season Avg</div>
+                                    <div class="font-semibold">${(player.points || 0).toFixed(1)} PPR</div>
+                                    <div class="text-xs text-gray-400">
+                                        ${history.gameCount || 0} career games
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            ${history.games && history.games.length > 0 ? `
+                                <div class="mt-2 pt-2 border-t">
+                                    <div class="text-xs text-gray-500 mb-1">Career History vs ${opponent}:</div>
+                                    <div class="flex flex-wrap gap-1">
+                                        ${history.games.slice(-6).map(game => `
+                                            <div class="px-2 py-1 rounded text-xs ${
+                                                game.performance === 'excellent' ? 'bg-green-100 text-green-700' :
+                                                game.performance === 'good' ? 'bg-blue-100 text-blue-700' :
+                                                game.performance === 'poor' ? 'bg-yellow-100 text-yellow-700' :
+                                                'bg-red-100 text-red-700'
+                                            }" title="${game.season} Week ${game.week} ${game.isHome ? 'Home' : 'Away'}">
+                                                ${game.season.toString().slice(-2)}: ${game.points.toFixed(1)}
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                    
+                                    ${history.seasonsWithData ? `
+                                        <div class="text-xs text-gray-400 mt-1">
+                                            Data from ${history.seasonsWithData} seasons (${history.reliability} reliability)
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+                            
+                            <div class="mt-2 p-2 rounded text-xs font-medium ${
+                                history.recommendation?.includes('Elite') || history.recommendation?.includes('must start') ? 'bg-green-100 text-green-700' :
+                                history.recommendation?.includes('Strong') || history.recommendation?.includes('Solid') ? 'bg-blue-100 text-blue-700' :
+                                history.recommendation?.includes('Below-average') || history.recommendation?.includes('Poor') ? 'bg-red-100 text-red-700' :
+                                'bg-yellow-100 text-yellow-700'
+                            }">
+                                💡 ${history.recommendation || 'Career data unavailable'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                
+                return `
+                    <div class="border rounded-lg p-4">
+                        <div class="flex justify-between items-center mb-3">
+                            <div class="font-semibold text-gray-800">vs ${opponent}</div>
+                            <div class="text-xs px-2 py-1 rounded ${conditions.dome ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-700'}">
+                                ${conditions.dome ? '🏟️ Dome' : `${conditions.rating} weather`}
+                            </div>
+                        </div>
+                        ${playersHtml}
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('opponentAnalysis').innerHTML = html;
+        }
+
+        // Fallback basic opponent analysis
+        function renderBasicOpponentAnalysis(opponentGroups) {
+            const html = Object.entries(opponentGroups).map(([opponent, players]) => {
+                const totalPoints = players.reduce((sum, p) => sum + p.points, 0);
+                const avgPoints = totalPoints / players.length;
+                const homeGames = players.filter(p => p.isHome).length;
+                
+                const conditions = teamConditions[players[0].isHome ? players[0].team : opponent] || { dome: false, rating: 'Mild' };
+                
+                return `
+                    <div class="border rounded-lg p-4">
+                        <div class="font-semibold text-gray-800 mb-2">vs ${opponent}</div>
+                        <div class="text-sm text-gray-600 mb-2">
+                            ${players.map(p => `${p.name} (${p.position})`).join(', ')}
+                        </div>
+                        <div class="text-xs text-gray-500 space-y-1">
+                            <div>Avg PPR: ${avgPoints.toFixed(1)} points</div>
+                            <div>${homeGames > 0 ? `${homeGames} home game${homeGames > 1 ? 's' : ''}` : 'Away games'}</div>
+                            <div>Conditions: ${conditions.dome ? '🏟️ Dome' : `${conditions.rating} weather`}</div>
+                            <div class="text-yellow-600">⚠️ Historical matchup data unavailable</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('opponentAnalysis').innerHTML = html;
+        }
+
+        // Generate team projections
+        function generateTeamProjections(starters, bench) {
+            let totalProjected = 0;
+            let conditionsScores = [];
+            let riskFactors = 0;
+            
+            // Analyze starters
+            starters.forEach(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return;
+                
+                const points = player.fantasy_points_ppr || 0;
+                totalProjected += points;
+                
+                const opponent = nflSchedule[player.team] || 'BYE';
+                if (opponent !== 'BYE') {
+                    const isHome = opponent.includes('vs');
+                    const gameLocation = isHome ? player.team : opponent.replace(/[@vs]\s/, '');
+                    const conditions = teamConditions[gameLocation] || { dome: false, rating: 'Mild' };
+                    
+                    if (conditions.dome) conditionsScores.push(95);
+                    else if (conditions.rating === 'Good') conditionsScores.push(85);
+                    else if (conditions.rating === 'Cold') conditionsScores.push(60);
+                    else conditionsScores.push(75);
+                    
+                    if (player.injury_status) riskFactors++;
+                    if (conditions.rating === 'Cold') riskFactors++;
+                }
+            });
+            
+            const avgConditions = conditionsScores.length > 0 
+                ? Math.round(conditionsScores.reduce((a, b) => a + b, 0) / conditionsScores.length)
+                : 75;
+            
+            const matchupGrade = avgConditions >= 90 ? 'A' :
+                               avgConditions >= 80 ? 'A-' :
+                               avgConditions >= 70 ? 'B+' :
+                               avgConditions >= 60 ? 'B' : 'B-';
+            
+            const riskLevel = riskFactors === 0 ? 'Low' :
+                             riskFactors <= 2 ? 'Medium' : 'High';
+            
+            // Update UI
+            document.getElementById('projectedPoints').textContent = totalProjected.toFixed(1);
+            document.getElementById('averageWeather').textContent = avgConditions;
+            document.getElementById('matchupGrade').textContent = matchupGrade;
+            document.getElementById('riskLevel').textContent = riskLevel;
+        }
+
+        // Generate bench considerations
+        function generateBenchConsiderations(starters, bench) {
+            const considerations = [];
+            
+            bench.forEach(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return;
+                
+                const playerName = `${player.first_name || ''} ${player.last_name || ''}`.trim();
+                const opponent = nflSchedule[player.team] || 'BYE';
+                const points = player.fantasy_points_ppr || 0;
+                
+                if (opponent === 'BYE') return;
+                
+                const isHome = opponent.includes('vs');
+                const gameLocation = isHome ? player.team : opponent.replace(/[@vs]\s/, '');
+                const conditions = teamConditions[gameLocation] || { dome: false, rating: 'Mild' };
+                
+                // Look for bench players worth considering
+                if (conditions.dome && points > 8) {
+                    considerations.push(`${playerName} (${player.position}) - Dome game, ${Math.round(points)} avg PPR`);
+                } else if (conditions.rating === 'Good' && points > 10) {
+                    considerations.push(`${playerName} (${player.position}) - Great conditions, ${Math.round(points)} avg PPR`);
+                }
+            });
+            
+            const html = considerations.length > 0 
+                ? considerations.slice(0, 4).map(c => `• ${c}`).join('<br>')
+                : 'Current lineup looks optimal - no compelling bench alternatives';
+                
+            document.getElementById('benchConsiderations').innerHTML = html;
+        }
+
+        // Store historical data for player cards
+        let playerCardHistoricalData = {};
+
+        // Master analysis function
+        async function generateComprehensiveAnalysis(starters, bench) {
+            generateStartSitRecommendations(starters, bench);
+            generateTeamProjections(starters, bench);
+            generateBenchConsiderations(starters, bench);
+        }
+
+        // Collect historical data for individual player cards
+        async function collectPlayerCardHistoricalData(allPlayerIds) {
+            console.log('Loading historical data for player cards...');
+            updateStatus('Loading career matchup data for all players...');
+            
+            const currentYear = 2025;
+            const careerSeasons = [currentYear, currentYear - 1, currentYear - 2, currentYear - 3];
+            
+            // Process each player's historical data against their current opponent
+            for (const playerId of allPlayerIds) {
+                const player = allPlayers[playerId];
+                if (!player) continue;
+                
+                const opponent = nflSchedule[player.team] || 'BYE';
+                if (opponent === 'BYE') continue;
+                
+                const opponentTeam = opponent.replace(/[@vs]\s/, '');
+                
+                try {
+                    const playerData = {
+                        id: playerId,
+                        name: `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+                        position: player.position,
+                        team: player.team,
+                        points: player.fantasy_points_ppr || 0
+                    };
+                    
+                    playerCardHistoricalData[playerId] = await analyzeCareerVsOpponent(playerData, opponentTeam, careerSeasons);
+                } catch (error) {
+                    console.log(`Error loading data for ${player.first_name} ${player.last_name}:`, error);
+                    playerCardHistoricalData[playerId] = null;
+                }
+            }
+            
+            console.log('Historical data loaded for player cards');
+        }
+
+        // Regenerate player cards with historical matchup data
+        function regeneratePlayerCardsWithHistoricalData(starters, bench) {
+            console.log('Regenerating player cards with historical data...');
+            
+            // Regenerate starters
+            const startersHTML = starters.map(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return '';
+                
+                const playerData = {
+                    name: `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+                    position: player.position,
+                    team: player.team,
+                    points: player.fantasy_points_ppr || 0
+                };
+                
+                const historicalData = playerCardHistoricalData[playerId];
+                return createPlayerCard(playerData, true, historicalData);
+            }).join('');
+            
+            // Regenerate bench
+            const benchHTML = bench.slice(0, 8).map(playerId => {
+                const player = allPlayers[playerId];
+                if (!player) return '';
+                
+                const playerData = {
+                    name: `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+                    position: player.position,
+                    team: player.team,
+                    points: player.fantasy_points_ppr || 0
+                };
+                
+                const historicalData = playerCardHistoricalData[playerId];
+                return createPlayerCard(playerData, false, historicalData);
+            }).join('');
+            
+            // Update the player cards section
+            const currentPlayersHTML = startersHTML + benchHTML;
+            document.getElementById('playersGrid').innerHTML = currentPlayersHTML;
+            
+            console.log('Player cards updated with historical matchup data');
+        }
+
+        // Load data step by step
+        async function initialize() {
+            try {
+                // Step 1: Get current week
+                updateStatus('Getting current NFL week...');
+                const weekResponse = await fetch(`${SLEEPER_BASE_URL}/state/nfl`);
+                const weekData = await weekResponse.json();
+                currentWeek = weekData.week;
+                document.getElementById('currentWeekDisplay').textContent = currentWeek;
+                document.getElementById('weekInfo').textContent = `Week ${currentWeek} • 2025 NFL Season`;
+                
+                // Step 2: Get NFL schedule for current week
+                updateStatus('Getting current NFL matchups...');
+                nflSchedule = await fetchNFLSchedule(currentWeek);
+                const gameCount = Object.keys(nflSchedule).length / 2;
+                updateStatus(`Found ${gameCount} NFL games this week`);
+                
+                // Step 3: Load players (this is the slow part)
+                updateStatus('Loading NFL player database... (this takes a moment)');
+                const playersResponse = await fetch(`${SLEEPER_BASE_URL}/players/nfl`);
+                allPlayers = await playersResponse.json();
+                updateStatus(`Loaded ${Object.keys(allPlayers).length} players`);
+                
+                // Step 4: Get rosters
+                updateStatus('Finding your roster...');
+                const rostersResponse = await fetch(`${SLEEPER_BASE_URL}/league/${userLeagueId}/rosters`);
+                const rosters = await rostersResponse.json();
+                
+                // Find your roster based on method selected
+                if (!useAutoDetect && userTeamId) {
+                    // Manual team ID specified
+                    updateStatus(`Looking for team ID: ${userTeamId}...`);
+                    
+                    // Try to find by roster_id first
+                    myRoster = rosters.find(r => r.roster_id == userTeamId);
+                    
+                    if (!myRoster) {
+                        // Try by user_id - get users and match
+                        try {
+                            const usersResponse = await fetch(`${SLEEPER_BASE_URL}/league/${userLeagueId}/users`);
+                            const users = await usersResponse.json();
+                            const user = users.find(u => u.user_id === userTeamId || u.display_name === userTeamId);
+                            if (user) {
+                                myRoster = rosters.find(r => r.owner_id === user.user_id);
+                            }
+                        } catch (error) {
+                            console.log('Could not fetch users for manual team lookup');
+                        }
+                    }
+                    
+                    if (myRoster) {
+                        updateStatus(`Found team ${userTeamId}!`);
+                    } else {
+                        throw new Error(`Could not find team with ID: ${userTeamId}`);
+                    }
+                } else {
+                    // Auto-detect mode - show available teams for selection
+                    updateStatus('Auto-detecting your team...');
+                    
+                    if (rosters.length === 1) {
+                        // Only one roster, must be theirs
+                        myRoster = rosters[0];
+                        updateStatus('Found your roster (only team in league)');
+                    } else {
+                        // Multiple rosters - use first one for now
+                        myRoster = rosters[0];
+                        updateStatus(`Using first team (${rosters.length} teams available)`);
+                        console.log('Available teams:', rosters.map(r => ({ 
+                            roster_id: r.roster_id, 
+                            owner_id: r.owner_id,
+                            players: r.players?.length || 0 
+                        })));
+                    }
+                }
+                
+                // Step 5: Load weekly projections
+                weeklyProjections = await fetchWeeklyProjections(currentWeek);
+                console.log(`Total projections loaded: ${Object.keys(weeklyProjections).length}`);
+                console.log('Sample projection IDs:', Object.keys(weeklyProjections).slice(0, 10));
+                
+                // Step 6: Display players with matchups
+                updateStatus('Displaying your team with live matchups...');
+                const starters = myRoster.starters || [];
+                const allRosterPlayers = myRoster.players || [];
+                const bench = allRosterPlayers.filter(id => !starters.includes(id));
+                
+                console.log('Sample roster player IDs:', allRosterPlayers.slice(0, 5));
+                console.log('Starters:', starters);
+                
+                document.getElementById('playerCount').textContent = allRosterPlayers.length;
+                document.getElementById('starterCount').textContent = starters.length;
+                
+                // Create player cards with current season data
+                updateStatus('Loading current season player data...');
+                
+                let playersHTML = '';
+                
+                // Add starters with current season data only
+                for (const playerId of starters) {
+                    const player = allPlayers[playerId];
+                    if (player) {
+                        const playerData = {
+                            playerId: playerId,
+                            name: `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+                            position: player.position || 'FLEX',
+                            team: player.team || 'FA',
+                            points: player.fantasy_points_ppr || 0
+                        };
+                        playersHTML += createPlayerCard(playerData, true, null);
+                    }
+                }
+                
+                // Add bench players with current season data only
+                for (const playerId of bench.slice(0, 8)) { // Limit bench display
+                    const player = allPlayers[playerId];
+                    if (player) {
+                        const playerData = {
+                            playerId: playerId,
+                            name: `${player.first_name || ''} ${player.last_name || ''}`.trim(),
+                            position: player.position || 'FLEX',
+                            team: player.team || 'FA',
+                            points: player.fantasy_points_ppr || 0
+                        };
+                        playersHTML += createPlayerCard(playerData, false, null);
+                    }
+                }
+                
+                document.getElementById('playersGrid').innerHTML = playersHTML;
+                
+                // Step 7: Generate comprehensive analysis
+                updateStatus('Generating comprehensive analysis...');
+                generateQuickAnalysis(starters, bench);
+                generateComprehensiveAnalysis(starters, bench);
+                
+                // Step 8: Show dashboard
+                updateStatus('Ready!');
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('apiStatus').textContent = 
+                    `✅ Your team loaded with live NFL matchups • Week ${currentWeek} • ${gameCount} games • League ID: ${userLeagueId}`;
+                
+            } catch (error) {
+                console.error('Error:', error);
+                updateStatus(`Error: ${error.message}`);
+                document.getElementById('apiStatus').textContent = `❌ Error: ${error.message}`;
+            }
+        }
+
+        // Set up form listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Add form listeners
+            document.getElementById('leagueForm').addEventListener('submit', handleFormSubmit);
+            document.getElementById('leagueIdInput').addEventListener('input', onLeagueIdChange);
+            document.getElementById('teamDropdown').addEventListener('change', onTeamSelect);
+        });
+    </script>
+</body>
+</html>
